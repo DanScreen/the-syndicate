@@ -43,7 +43,7 @@ export async function createUser(
       passwordHash: await passwordHash,
       role: options.role ?? "user",
       emailVerifiedAt: options.verified === false ? null : new Date(),
-      dateOfBirth: new Date("1990-01-01"),
+      adultConfirmedAt: new Date(),
     },
   });
   return { id: user.id, email, password: E2E_PASSWORD, firstName, name: user.name };

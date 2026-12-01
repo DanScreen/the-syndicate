@@ -41,8 +41,9 @@ app, under that operator's own licence, terms, and player protections.
 **3. Distribution and audience controls.**
 - App Store availability is limited to the **United Kingdom**, the
   jurisdiction in which all linked operators are licensed.
-- The app's age rating is **18+**, and the app independently enforces a
-  minimum age of 18 at registration via server-side date-of-birth validation.
+- The app's age rating is **18+**, and every user must confirm they are 18
+  or over at registration; the server refuses sign-ups without that
+  confirmation.
 - Responsible-gambling signposting (GambleAware.org and the National Gambling
   Helpline) is presented in the app.
 

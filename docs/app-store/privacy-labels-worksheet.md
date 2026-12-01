@@ -12,18 +12,23 @@ tracking?"** — nothing here meets Apple's tracking definition.
 | Contact Info → Email Address | Sign-in email; notification emails | Yes | No | App Functionality |
 | Contact Info → Name | First/last name shown to group members | Yes | No | App Functionality |
 | User Content → Other User Content | Group chat messages; picks | Yes | No | App Functionality |
+| User Content → Photos or Videos | Optional profile picture (re-encoded on upload, metadata stripped) | Yes | No | App Functionality |
 | Identifiers → User ID | Account ID; push device tokens | Yes | No | App Functionality |
 | Usage Data → Product Interaction | First-party analytics events (page views, feature usage) | Yes | No | Analytics, App Functionality |
-| Other Data → Other Data Types | Date of birth (18+ age verification only) | Yes | No | App Functionality |
 
 ## Not collected (leave unticked)
 
 Location · Contacts · Health & Fitness · Financial Info · Browsing History ·
-Search History · Purchases · Photos/Videos · Audio · Diagnostics (no crash
+Search History · Purchases · Audio · Diagnostics (no crash
 SDK is integrated — if Sentry/Crashlytics is ever added, add Diagnostics) ·
 Advertising Data.
 
 ## Notes
+
+- **Date of birth is not collected** (removed from sign-up in app 1.1.2 after
+  App Review's 5.1.1(v) rejection). Users tick an "I'm 18 or over" box instead,
+  which isn't a data type Apple asks about. Untick Date of birth / Other Data
+  if an earlier answer declared it.
 
 - "Linked to identity" is Yes across the board because everything hangs off
   the account.

@@ -54,7 +54,8 @@ cookies via their settings; signing out also clears your session.
 | First name, last name, display name | Identify you to your group, on leaderboards, picks, and emails | Contract (Art. 6(1)(b)) |
 | Email address | Sign-in, account security, and service notifications | Contract |
 | Password (stored only as a salted bcrypt hash — never in plain text) | Authenticate you securely | Contract |
-| Date of birth | Verify you are 18 or over, as this is an adults-only gambling-adjacent service | Legal obligation / legitimate interests (Art. 6(1)(c)/(f)) |
+| Confirmation that you are 18 or over, and when you gave it | Keep this adults-only gambling-adjacent service to over-18s | Legal obligation / legitimate interests (Art. 6(1)(c)/(f)) |
+| Date of birth (accounts created before December 2026 only; no longer collected) | Was used to check you were 18 or over; deleted if you delete your account | Legitimate interests (Art. 6(1)(f)) |
 
 **Information generated as you use Tiki Acca:**
 
@@ -103,8 +104,8 @@ have the right to complain to the UK Information Commissioner's Office
 
 ### 2.6 Children
 
-Tiki Acca is strictly for adults aged 18 and over. We collect date of birth at
-sign-up and block anyone under 18. If you believe someone under 18 has created an
+Tiki Acca is strictly for adults aged 18 and over. Everyone confirms they are 18
+or over at sign-up, and we close accounts we believe belong to under-18s. If you believe someone under 18 has created an
 account, contact tikiacca@outlook.com and we will remove it.
 
 ### 2.7 Changes to this notice

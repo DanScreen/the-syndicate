@@ -8,6 +8,7 @@ import {
 import { containsProfanity } from "./profanity";
 import { isValidDateOfBirth, meetsMinimumAge, MIN_SIGN_UP_AGE } from "./age";
 import { signUpEmailSchema } from "./email";
+import { copy } from "./copy";
 
 export const signUpSchema = z.object({
   firstName: z
@@ -28,13 +29,41 @@ export const signUpSchema = z.object({
     }),
   email: signUpEmailSchema,
   password: z.string().min(8).max(100),
-  // `YYYY-MM-DD` as produced by an HTML date input. Must be a real date and 18+.
-  dateOfBirth: z
-    .string()
-    .refine(isValidDateOfBirth, { message: "Enter a valid date of birth" })
-    .refine((v) => meetsMinimumAge(v), {
-      message: `You must be at least ${MIN_SIGN_UP_AGE} to sign up`,
-    }),
+  /**
+   * The user ticked "I confirm I'm 18 or over" (unticked by default, on both
+   * apps). Self-declared, like the date of birth it replaced: App Review
+   * rejected a required date of birth under Guideline 5.1.1 (data collection).
+   */
+  confirmedAdult: z.boolean().optional(),
+  /**
+   * Legacy: app builds before 1.1.2 send a `YYYY-MM-DD` date of birth instead
+   * of `confirmedAdult`. An 18+ date still counts as the confirmation so those
+   * builds can sign up, but it is never stored.
+   */
+  dateOfBirth: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.confirmedAdult === true) return;
+  if (data.dateOfBirth !== undefined) {
+    if (!isValidDateOfBirth(data.dateOfBirth)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["dateOfBirth"],
+        message: "Enter a valid date of birth",
+      });
+    } else if (!meetsMinimumAge(data.dateOfBirth)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["dateOfBirth"],
+        message: `You must be at least ${MIN_SIGN_UP_AGE} to sign up`,
+      });
+    }
+    return;
+  }
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    path: ["confirmedAdult"],
+    message: copy.signUp.adultConfirmationRequired,
+  });
 });
 
 /** Full display name stored on User.name for groups, emails, and leaderboards. */

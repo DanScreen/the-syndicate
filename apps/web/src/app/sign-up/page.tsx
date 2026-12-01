@@ -3,7 +3,7 @@
 import { Logo } from "@/components/logo";
 import { verifyEmailHref } from "@/lib/auth-paths";
 import { safeCallbackUrl, withCallbackUrl } from "@/lib/callback-url";
-import { MIN_SIGN_UP_AGE } from "@tiki-acca/shared";
+import { copy } from "@tiki-acca/shared";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,16 +19,9 @@ function SignUpForm() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [confirmedAdult, setConfirmedAdult] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  // Latest date allowed in the picker: today minus the minimum sign-up age.
-  const maxDateOfBirth = (() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - MIN_SIGN_UP_AGE);
-    return d.toISOString().slice(0, 10);
-  })();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +31,7 @@ function SignUpForm() {
     const res = await fetch("/api/auth/sign-up", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ firstName, lastName, email, password, dateOfBirth }),
+      body: JSON.stringify({ firstName, lastName, email, password, confirmedAdult }),
     });
 
     const data = await res.json();
@@ -48,9 +41,9 @@ function SignUpForm() {
       const fieldError =
         data.error?.fieldErrors?.firstName?.[0] ??
         data.error?.fieldErrors?.lastName?.[0] ??
-        data.error?.fieldErrors?.dateOfBirth?.[0] ??
         data.error?.fieldErrors?.email?.[0] ??
-        data.error?.fieldErrors?.password?.[0];
+        data.error?.fieldErrors?.password?.[0] ??
+        data.error?.fieldErrors?.confirmedAdult?.[0];
       setError(fieldError ?? data.error?.formErrors?.[0] ?? data.error ?? "Sign up failed");
       return;
     }
@@ -128,20 +121,6 @@ function SignUpForm() {
           />
         </div>
         <div>
-          <label htmlFor="signup-dob" className="text-sm text-muted">Date of birth</label>
-          <input
-            id="signup-dob"
-            type="date"
-            value={dateOfBirth}
-            onChange={(e) => setDateOfBirth(e.target.value)}
-            autoComplete="bday"
-            max={maxDateOfBirth}
-            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2"
-            required
-          />
-          <p className="mt-1 text-xs text-muted">You must be {MIN_SIGN_UP_AGE} or over to play.</p>
-        </div>
-        <div>
           <label htmlFor="signup-password" className="text-sm text-muted">Password (min 8 chars)</label>
           <input
             id="signup-password"
@@ -154,6 +133,16 @@ function SignUpForm() {
             required
           />
         </div>
+        <label className="flex cursor-pointer items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={confirmedAdult}
+            onChange={(e) => setConfirmedAdult(e.target.checked)}
+            className="h-4 w-4 accent-accent"
+            required
+          />
+          {copy.signUp.adultConfirmationLabel}
+        </label>
         {error && <p className="text-sm text-danger">{String(error)}</p>}
         <button
           type="submit"

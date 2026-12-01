@@ -21,15 +21,14 @@ type DemoUser = {
   firstName: string;
   lastName: string;
   email: string;
-  dob: string;
 };
 
 const USERS: DemoUser[] = [
-  { key: "danny", firstName: "Danny", lastName: "Walsh", email: "danny@demo.tikiacca.com", dob: "1994-03-11" },
-  { key: "sarah", firstName: "Sarah", lastName: "Okafor", email: "sarah@demo.tikiacca.com", dob: "1996-07-22" },
-  { key: "marcus", firstName: "Marcus", lastName: "Bright", email: "marcus@demo.tikiacca.com", dob: "1992-11-02" },
-  { key: "priya", firstName: "Priya", lastName: "Sharma", email: "priya@demo.tikiacca.com", dob: "1997-01-30" },
-  { key: "tom", firstName: "Tom", lastName: "Reid", email: "tom@demo.tikiacca.com", dob: "1993-09-14" },
+  { key: "danny", firstName: "Danny", lastName: "Walsh", email: "danny@demo.tikiacca.com" },
+  { key: "sarah", firstName: "Sarah", lastName: "Okafor", email: "sarah@demo.tikiacca.com" },
+  { key: "marcus", firstName: "Marcus", lastName: "Bright", email: "marcus@demo.tikiacca.com" },
+  { key: "priya", firstName: "Priya", lastName: "Sharma", email: "priya@demo.tikiacca.com" },
+  { key: "tom", firstName: "Tom", lastName: "Reid", email: "tom@demo.tikiacca.com" },
 ];
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -73,7 +72,7 @@ async function main() {
         lastName: u.lastName,
         name: `${u.firstName} ${u.lastName}`,
         email: u.email,
-        dateOfBirth: new Date(u.dob),
+        adultConfirmedAt: new Date(),
         passwordHash,
         role: "user",
         emailVerifiedAt: new Date(),

@@ -47,7 +47,7 @@ A welcome offer can't sit in the row, because its significant terms must be show
 ### Guardrails
 
 - **Ranking stays odds-only.** The button never changes the order, the "Best" badge or the primary CTA's bookmaker. Show a table-level line: *"18+ · Ranked by combined odds. Ad links earn us commission and don't change the order."* The DMCC Act 2024 has no specific ranking rule, but hiding the commercial link is: paid content not made clear is banned practice 12, and failing to identify commercial intent is a misleading omission (CMA207 paras 6.8, 4.13). If we ever let payment affect the order, the line must say so.
-- **Only for eligible viewers:** signed-in users (DOB-verified 18+ at sign-up) in **Great Britain** (finding 7). Hide the button on public or marketing pages without an age gate, in Northern Ireland and outside the UK.
+- **Only for eligible viewers:** signed-in users (confirmed 18+ at sign-up; a self-declared checkbox since Dec 2026, when App Review rejected a required date of birth) in **Great Britain** (finding 7). Hide the button on public or marketing pages without an age gate, in Northern Ireland and outside the UK.
 - **How we know the viewer is in GB.** Cloudflare already proxies every web and API request (see [DEPLOYMENT.md](../DEPLOYMENT.md) DDoS section), so the server can read its geolocation headers. No GPS or location permission is needed:
   - `CF-IPCountry` (on by default) must be `GB`. It covers the whole UK, so NI isn't excluded by this alone.
   - Turn on the **Add visitor location headers** Managed Transform (Cloudflare → Rules → Transform Rules → Managed Transforms; check it's available on our plan) to get `cf-region-code`. Exclude `NIR`.

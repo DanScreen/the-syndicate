@@ -9,7 +9,7 @@ Everything is re-exported from `src/index.ts`; consumers import from `@tiki-acca
 - `types.ts`, `api-types.ts` — core domain types and the API response contract. Web routes check their output against these with `serialized(body) satisfies <X>Response`; both clients read them.
 - `schemas.ts` — Zod validation schemas for API inputs.
 - `constants.ts`, `roles.ts` — shared enums/constants (user roles, limits, etc.).
-- `age.ts` — 18+ age-verification date math (see `age.test.ts`).
+- `age.ts` — 18+ date-of-birth math, used only to accept sign-ups from app builds before 1.1.2 (current builds send an 18+ checkbox; see `signUpSchema` and `age.test.ts`).
 - `fixtures.ts` — football fixture/match helpers.
 - `bookmakers.ts`, `bookmaker-branding.ts` — supported bookmaker list and their display branding (logos, colours).
 - `market-groups.ts`, `market-conflicts.ts` — betting market grouping and the fixture-uniqueness/correlation rules that stop a user picking two conflicting legs from the same match (prose explanation in `docs/ARCHITECTURE.md`; the enforcement logic itself lives here).
