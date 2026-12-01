@@ -57,8 +57,11 @@ export default function PrivacyPage() {
             sign-in, account security, and service notifications), a{" "}
             <strong className="text-foreground">password</strong> (stored only as a
             salted hash, never in plain text), and your{" "}
-            <strong className="text-foreground">date of birth</strong> (to verify
-            you are 18 or over, as this is an adults-only service).
+            <strong className="text-foreground">confirmation that you are 18 or
+            over</strong> (with the time you gave it, as this is an adults-only
+            service). We don&apos;t ask for your date of birth; accounts created
+            before December 2026 gave one, and we delete it if you delete your
+            account.
           </p>
           <p className="mt-4 leading-relaxed text-muted">
             As you use Tiki Acca we also process the groups you own or belong to
@@ -150,8 +153,9 @@ export default function PrivacyPage() {
 
           <h2 className="mt-12 font-display text-2xl font-bold">Children</h2>
           <p className="mt-4 leading-relaxed text-muted">
-            Tiki Acca is strictly for adults aged 18 and over. We collect date of
-            birth at sign-up and block anyone under 18. If you believe someone under
+            Tiki Acca is strictly for adults aged 18 and over. Everyone confirms
+            they are 18 or over at sign-up, and we close accounts we believe
+            belong to under-18s. If you believe someone under
             18 has created an account, contact{" "}
             <a href="mailto:tikiacca@outlook.com" className="text-accent hover:underline">
               tikiacca@outlook.com

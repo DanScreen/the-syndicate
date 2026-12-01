@@ -23,6 +23,33 @@ Two certain rejections (account deletion, UGC moderation), one managed risk
 | 1 | **No account deletion.** Account screen offers sign-out only; no deletion endpoint exists in the API. Mandatory for all apps with account creation since 2022, mechanically enforced. | 5.1.1(v) |
 | 2 | **Group chat is UGC with no moderation controls.** Profanity filter exists, but there is no way to report a message, no way to block a user, and no published contact info. Social features missing these are rejected formulaically. | 1.2 |
 
+### Rejection — 29 Oct 2026: date of birth (5.1.1(v))
+
+App Review rejected 1.0 (7) because sign-up **required a date of birth**, which
+they don't consider necessary for the app to work. Replying that it enforces
+18+ didn't help, and build 7 was later resubmitted unchanged.
+
+**Fix (app 1.1.2):** sign-up no longer asks for a date of birth on iOS or the
+web. Users tick a required, unticked "I confirm I'm 18 or over" box; the API
+refuses sign-ups without it and records `User.adultConfirmedAt`. A date of birth
+was self-declared too, so this is no weaker in practice, and the store's 18+
+rating already blocks the app under parental controls. App builds before 1.1.2
+still send an 18+ date of birth, which the API accepts as the confirmation but
+doesn't store. Apple's Declared Age Range API was considered and left for later
+(iOS 26+ only, needs a native module, users can decline, nothing equivalent on
+the web).
+
+**Resubmitting:**
+
+1. App Store Connect → the 1.0 version → **Remove from Review** (build 7).
+2. Merge the 1.1.2 bump; `eas.yml` builds and auto-submits it to App Store Connect.
+3. Change the pending version's number to **1.1.2** (allowed while it has never
+   been released) and select the new build.
+4. App Privacy: remove **Date of birth** (see
+   [privacy-labels-worksheet.md](./app-store/privacy-labels-worksheet.md)).
+5. Reply in the Resolution Center: date of birth has been removed; users
+   confirm they're 18 or over at sign-up; the app is rated 18+.
+
 ### Managed risk — gambling classification
 
 | # | Finding | Guideline |
@@ -36,11 +63,11 @@ Two certain rejections (account deletion, UGC moderation), one managed risk
 | 4 | Login-gated app needs **working demo credentials** seeded with real-looking content (group, locked acca, results, chat, leaderboard). Reviewer is on a US IP — odds and links must not geo-break. | 2.1 App Completeness |
 | 5 | **Push permission prompts automatically after sign-in** (`(main)/_layout.tsx` registers on every launch). Should only silently re-register when permission is already granted; the explicit opt-in button in Account is the request path. | 4.5.4 / HIG |
 | 6 | **No Terms of Service** and no support contact in-app (Legal card links privacy + cookies only). 1.2 expects UGC terms + contact; App Store Connect requires a Support URL. | 1.2 / metadata |
-| 7 | **App Privacy labels** must declare: email, name, DOB, user content (chat), usage data (first-party analytics) — linked to identity, **no tracking** (no ad SDKs; ATT not needed; do not declare tracking). | 5.1.2 |
+| 7 | **App Privacy labels** must declare: email, name, user content (chat), usage data (first-party analytics) — linked to identity, **no tracking** (no ad SDKs; ATT not needed; do not declare tracking). | 5.1.2 |
 
 ### Already in good shape
 
-18+ enforced server-side (`MIN_SIGN_UP_AGE` in shared Zod schema) · BeGambleAware
+18+ confirmation required at sign-up (checkbox, enforced server-side by `signUpSchema`; no date of birth since Dec 2026, see below) · BeGambleAware
 footer + "we're not a bookmaker" disclosure in-app · `ITSAppUsesNonExemptEncryption`
 declared · iPhone-only · no third-party login (Sign in with Apple **not** required —
 becomes mandatory if Google/Facebook login is ever added) · no
@@ -91,7 +118,7 @@ camera/location/photos permissions · brand assets current.
 > the app, and it contains no in-app purchases. The app shows live odds and lets a
 > group track a shared accumulator; links to place actual bets open the websites of
 > UK-licensed bookmakers externally (Safari). Availability is restricted to the
-> United Kingdom; sign-up enforces 18+ (server-side date-of-birth validation);
+> United Kingdom; the app is rated 18+ and users must confirm they are 18 or over to sign up;
 > responsible-gambling guidance (BeGambleAware) is shown in-app. Group chat is
 > limited to private friend groups and includes a profanity filter, message
 > reporting, user blocking, and moderation by the developer.
@@ -106,4 +133,5 @@ camera/location/photos permissions · brand assets current.
 - [x] 2. Chat report + block (schema + API + mobile long-press, Account unblock list) — verified end-to-end
 - [x] 3. Push prompt gating (silent token refresh at launch; prompt only from Account)
 - [x] 4. Terms page (/terms) + support contact (in-app + footer)
+- [x] 10. Date of birth removed from sign-up after the 29 Oct 2026 rejection — 18+ checkbox instead (app 1.1.2)
 - [ ] 5–9. Store setup (owner: Daniel, at submission time) — copy-paste pack drafted in [app-store/](./app-store/README.md)

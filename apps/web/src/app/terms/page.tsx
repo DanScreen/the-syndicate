@@ -53,8 +53,9 @@ export default function TermsPage() {
           <h2 className={headingClass}>2. Eligibility</h2>
           <p className={bodyClass}>
             You must be at least 18 years old and resident in the United Kingdom
-            to use Tiki Acca. We verify your date of birth at sign-up and may
-            suspend accounts we reasonably believe belong to under-18s. Gambling
+            to use Tiki Acca. You confirm you are 18 or over when you sign up,
+            and we may suspend accounts we reasonably believe belong to
+            under-18s. Gambling
             should be fun — if it stops being fun, visit{" "}
             <a
               href={COMPLIANCE.gambleawareUrl}

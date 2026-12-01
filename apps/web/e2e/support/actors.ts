@@ -44,7 +44,7 @@ export async function fillSignUp(
   await page.getByLabel("First name").fill(user.firstName);
   await page.getByLabel("Last name").fill(user.lastName);
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Date of birth").fill("1990-05-17");
+  await page.getByLabel("I confirm I'm 18 or over").check();
   await page.getByLabel(/^Password/).fill(user.password);
   await page.getByRole("button", { name: "Create account" }).click();
 }

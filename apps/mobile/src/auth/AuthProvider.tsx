@@ -25,7 +25,7 @@ type AuthContextValue = {
     lastName: string,
     email: string,
     password: string,
-    dateOfBirth: string
+    confirmedAdult: boolean
   ) => Promise<AuthUser>;
   signOut: () => Promise<void>;
   /** Re-reads verification from the server; resolves true once verified. */
@@ -144,11 +144,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       lastName: string,
       email: string,
       password: string,
-      dateOfBirth: string
+      confirmedAdult: boolean
     ) => {
       await api("/api/auth/sign-up", {
         method: "POST",
-        body: JSON.stringify({ firstName, lastName, email, password, dateOfBirth }),
+        body: JSON.stringify({ firstName, lastName, email, password, confirmedAdult }),
       });
       return signIn(email, password);
     },

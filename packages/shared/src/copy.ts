@@ -1,3 +1,4 @@
+import { MIN_SIGN_UP_AGE } from "./age";
 import type { NotificationPreferences } from "./notification-types";
 
 /**
@@ -5,6 +6,11 @@ import type { NotificationPreferences } from "./notification-types";
  * app, so both surfaces say the same thing.
  */
 export const copy = {
+  signUp: {
+    /** The 18+ checkbox. A self-declaration; we never ask for a date of birth. */
+    adultConfirmationLabel: `I confirm I'm ${MIN_SIGN_UP_AGE} or over`,
+    adultConfirmationRequired: `Please confirm you're ${MIN_SIGN_UP_AGE} or over to sign up`,
+  },
   dashboard: {
     emptyTitle: "No groups yet.",
     emptyBody: "Create a group for your mates or join with an invite code.",

@@ -36,7 +36,6 @@ type Member = {
   role: string;
   firstName: string;
   lastName: string;
-  dob: string;
   pick: Pick;
 };
 type GroupSpec = {
@@ -259,7 +258,7 @@ async function main() {
       firstName: m.firstName,
       lastName: m.lastName,
       name: `${m.firstName} ${m.lastName}`,
-      dateOfBirth: new Date(m.dob),
+      adultConfirmedAt: new Date(),
       passwordHash,
       role: "user",
       emailVerifiedAt: new Date(),

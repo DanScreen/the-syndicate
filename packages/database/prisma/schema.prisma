@@ -18,8 +18,13 @@ model User {
   /// completes a password reset, which proves the same thing). Null = the
   /// account is gated to the verify-email screen until they confirm.
   emailVerifiedAt DateTime?
-  /// Date of birth captured at sign-up for 18+ age verification. Nullable so
-  /// pre-existing accounts (created before this was collected) are grandfathered.
+  /// When the user ticked "I confirm I'm 18 or over" at sign-up (or sent an
+  /// 18+ date of birth from an app build before 1.1.2). Null for accounts
+  /// created before the checkbox existed.
+  adultConfirmedAt DateTime?
+  /// No longer collected: sign-up stopped asking for a date of birth in
+  /// Dec 2026 (App Review Guideline 5.1.1). Holds the value for accounts that
+  /// gave one before then; cleared when an account is deleted.
   dateOfBirth  DateTime?     @db.Date
   passwordHash String
   role         String        @default("user")

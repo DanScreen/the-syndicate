@@ -10,19 +10,19 @@
       "team": "red",
       "members": [
         {
-          "key": "rob", "role": "R1", "firstName": "Rob", "lastName": "Hale", "dob": "1996-04-18",
+          "key": "rob", "role": "R1", "firstName": "Rob", "lastName": "Hale",
           "pick": { "home": "Brighton", "away": "Brentford", "competitionId": "epl", "competition": "Premier League", "marketType": "over_under_15", "marketLabel": "Over/Under 1.5 Goals", "selectionLabel": "Over 1.5", "odds": 1.4, "outcome": "won" }
         },
         {
-          "key": "jay", "role": "R2", "firstName": "Jay", "lastName": "Mensah", "dob": "1997-09-02",
+          "key": "jay", "role": "R2", "firstName": "Jay", "lastName": "Mensah",
           "pick": { "home": "Everton", "away": "Crystal Palace", "competitionId": "epl", "competition": "Premier League", "marketType": "both_teams_score", "marketLabel": "Both Teams to Score", "selectionLabel": "Yes", "odds": 2.1, "outcome": "won" }
         },
         {
-          "key": "nadia", "role": "R3", "firstName": "Nadia", "lastName": "Kaur", "dob": "1996-12-09",
+          "key": "nadia", "role": "R3", "firstName": "Nadia", "lastName": "Kaur",
           "pick": { "home": "Ipswich", "away": "Newcastle", "competitionId": "epl", "competition": "Premier League", "marketType": "match_winner", "marketLabel": "Match Result", "selectionLabel": "Ipswich", "odds": 3.25, "outcome": "won" }
         },
         {
-          "key": "kev", "role": "R4", "firstName": "Kev", "lastName": "Doyle", "dob": "1997-02-27",
+          "key": "kev", "role": "R4", "firstName": "Kev", "lastName": "Doyle",
           "pick": { "home": "Aston Villa", "away": "Coventry", "competitionId": "epl", "competition": "Premier League", "marketType": "match_winner", "marketLabel": "Match Result", "selectionLabel": "Coventry", "odds": 6.0, "outcome": "lost" }
         }
       ]
@@ -34,19 +34,19 @@
       "team": "blue",
       "members": [
         {
-          "key": "tom", "role": "B1", "firstName": "Tom", "lastName": "Barker", "dob": "1997-06-21",
+          "key": "tom", "role": "B1", "firstName": "Tom", "lastName": "Barker",
           "pick": { "home": "Hull", "away": "Sunderland", "competitionId": "epl", "competition": "Premier League", "marketType": "over_under_15", "marketLabel": "Over/Under 1.5 Goals", "selectionLabel": "Over 1.5", "odds": 1.5, "outcome": "won" }
         },
         {
-          "key": "aisha", "role": "B2", "firstName": "Aisha", "lastName": "Rahman", "dob": "1996-08-14",
+          "key": "aisha", "role": "B2", "firstName": "Aisha", "lastName": "Rahman",
           "pick": { "home": "Stoke", "away": "Norwich", "competitionId": "championship", "competition": "Championship", "marketType": "double_chance", "marketLabel": "Double Chance", "selectionLabel": "Stoke or Draw", "odds": 1.8, "outcome": "won" }
         },
         {
-          "key": "callum", "role": "B3", "firstName": "Callum", "lastName": "Reid", "dob": "1998-01-30",
+          "key": "callum", "role": "B3", "firstName": "Callum", "lastName": "Reid",
           "pick": { "home": "Bournemouth", "away": "Nottingham Forest", "competitionId": "epl", "competition": "Premier League", "marketType": "both_teams_score", "marketLabel": "Both Teams to Score", "selectionLabel": "Yes", "odds": 2.0, "outcome": "won" }
         },
         {
-          "key": "femi", "role": "B4", "firstName": "Femi", "lastName": "Adeyemi", "dob": "1996-10-05",
+          "key": "femi", "role": "B4", "firstName": "Femi", "lastName": "Adeyemi",
           "pick": { "home": "Middlesbrough", "away": "QPR", "competitionId": "championship", "competition": "Championship", "marketType": "match_winner", "marketLabel": "Match Result", "selectionLabel": "Middlesbrough", "odds": 2.5, "outcome": "won" }
         }
       ]
