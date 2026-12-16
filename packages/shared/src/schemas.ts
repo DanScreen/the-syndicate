@@ -225,7 +225,7 @@ export const updateUserSettingsSchema = z.object({
 
 export const leaderboardPeriodSchema = z
   .enum(["season", "month", "all"])
-  .default("season");
+  .default("all");
 
 export type UpdateUserSettingsInput = z.infer<typeof updateUserSettingsSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;

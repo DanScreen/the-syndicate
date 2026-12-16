@@ -576,7 +576,7 @@ export type LeaderboardMe = {
   showOnLeaderboards: boolean;
 };
 
-/** `GET /api/leaderboards?period=season|month|all`. */
+/** `GET /api/leaderboards?period=all|season|month` (default all). */
 export type LeaderboardsResponse = {
   period: LeaderboardPeriod;
   /** e.g. "2026–27 Season", "December 2026", "All time". */

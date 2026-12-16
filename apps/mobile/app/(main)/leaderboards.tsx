@@ -7,6 +7,8 @@ import {
   copy,
   describeLeaderboardStanding,
   formatLegPoints,
+  DEFAULT_LEADERBOARD_PERIOD,
+  describeSeasonDates,
   LEADERBOARD_PERIOD_OPTIONS,
   type LeaderboardPeriod,
   type PublicGroupLeaderboardRow,
@@ -128,7 +130,7 @@ function GroupRow({ row }: { row: PublicGroupLeaderboardRow }) {
 /** Global player and group boards — mirrors web `/leaderboards`. */
 export default function LeaderboardsScreen() {
   const fetcher = useApiFetcher();
-  const [period, setPeriod] = useState<LeaderboardPeriod>("season");
+  const [period, setPeriod] = useState<LeaderboardPeriod>(DEFAULT_LEADERBOARD_PERIOD);
   const [board, setBoard] = useState<Board>("players");
   const { data, loading, error, reload } = useLeaderboards(fetcher, period);
 
@@ -153,6 +155,9 @@ export default function LeaderboardsScreen() {
         {data ? (
           <View style={styles.standing}>
             <Text style={styles.standingTitle}>{data.periodLabel}</Text>
+            {describeSeasonDates(data) ? (
+              <Text style={styles.seasonDates}>{describeSeasonDates(data)}</Text>
+            ) : null}
             <Text style={styles.meta}>
               {describeLeaderboardStanding(data.me, data.totalPlayers)}
             </Text>
@@ -218,6 +223,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   standingTitle: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  seasonDates: { color: colors.muted, fontSize: 12, marginTop: 2 },
   list: { gap: 8 },
   listLoading: { opacity: 0.6 },
   rule: { color: colors.muted, fontSize: 12, lineHeight: 17 },

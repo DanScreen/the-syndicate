@@ -13,7 +13,7 @@ import { NextResponse } from "next/server";
 
 /**
  * Public player + group leaderboards for any signed-in user.
- * `?period=season|month|all` (default season). Computed on read from
+ * `?period=all|season|month` (default all). Computed on read from
  * performance rounds in the window; cached for a minute per instance.
  */
 export async function GET(request: Request) {
