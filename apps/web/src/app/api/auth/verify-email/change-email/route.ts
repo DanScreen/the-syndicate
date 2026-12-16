@@ -1,5 +1,4 @@
 import { requireSession } from "@/lib/api-auth";
-import { isAdminEmail } from "@/lib/admin/auth";
 import { emailDomain, emailDomainAcceptsMail } from "@/lib/email-domain";
 import { sendVerificationEmail } from "@/lib/email-verification";
 import { isRateLimited, retryAfterSeconds } from "@/lib/rate-limit";
@@ -75,8 +74,9 @@ export async function POST(request: Request) {
 
   await prisma.user.update({
     where: { id: userId },
-    // ADMIN_EMAILS is matched on sign-in, so keep role in step with the address.
-    data: { email, ...(isAdminEmail(email) ? { role: "admin" } : {}) },
+    // No admin grant here: the address is unverified. resolveUserRole promotes an
+    // ADMIN_EMAILS address once it has been verified.
+    data: { email },
   });
 
   await sendVerificationEmail({ id: userId, email, firstName: user.firstName }).catch((err) => {

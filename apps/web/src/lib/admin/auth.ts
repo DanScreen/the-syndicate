@@ -4,18 +4,9 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { requireSession } from "@/lib/api-auth";
+import { canOpenAdminPages, isAdminEmail } from "@/lib/admin/access";
 
-export function getAdminEmails(): string[] {
-  const raw = process.env.ADMIN_EMAILS ?? "";
-  return raw
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-export function isAdminEmail(email: string): boolean {
-  return getAdminEmails().includes(email.trim().toLowerCase());
-}
+export { canOpenAdminPages, getAdminEmails, isAdminEmail } from "@/lib/admin/access";
 
 /**
  * Promote env-listed emails to admin; returns effective role. Promotion needs
@@ -87,7 +78,7 @@ export async function requireAdminPage() {
   }
 
   const role = await getSessionUserRole(session.user.id);
-  if (role !== "admin") {
+  if (!canOpenAdminPages(role, session.user.isEmailVerified !== false)) {
     return { session: null, redirect: "/dashboard" as const };
   }
 
