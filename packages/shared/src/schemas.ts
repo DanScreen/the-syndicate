@@ -1,5 +1,5 @@
 import { z } from "zod";
-import "./zod-messages";
+import { maxChars, minChars, minItems } from "./zod-messages";
 import {
   DEFAULT_LEGS_PER_MEMBER,
   DEFAULT_MAX_ACTIVE_BETS,
@@ -15,21 +15,19 @@ export const signUpSchema = z.object({
   firstName: z
     .string()
     .trim()
-    .min(1)
-    .max(40)
+    .check(minChars(1), maxChars(40))
     .refine((v) => !containsProfanity(v), {
       message: "Please choose a different first name",
     }),
   lastName: z
     .string()
     .trim()
-    .min(1)
-    .max(40)
+    .check(minChars(1), maxChars(40))
     .refine((v) => !containsProfanity(v), {
       message: "Please choose a different last name",
     }),
   email: signUpEmailSchema,
-  password: z.string().min(8).max(100),
+  password: z.string().check(minChars(8), maxChars(100)),
   /**
    * The user ticked "I confirm I'm 18 or over" (unticked by default, on both
    * apps). Self-declared, like the date of birth it replaced: App Review
@@ -74,7 +72,7 @@ export function formatDisplayName(firstName: string, lastName: string): string {
 
 export const signInSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().check(minChars(1)),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -82,18 +80,18 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string().min(1),
-  password: z.string().min(8).max(100),
+  token: z.string().check(minChars(1)),
+  password: z.string().check(minChars(8), maxChars(100)),
 });
 
 export const verifyEmailSchema = z.object({
-  token: z.string().min(1),
+  token: z.string().check(minChars(1)),
 });
 
 /** Unverified accounts only — fixes a typo'd sign-up address. */
 export const changeUnverifiedEmailSchema = z.object({
   email: signUpEmailSchema,
-  password: z.string().min(1),
+  password: z.string().check(minChars(1)),
 });
 
 /** Platform admin correcting an unverified user's address (no password). */
@@ -124,8 +122,7 @@ export const maxActiveBetsSchema = z
 export const createGroupSchema = z.object({
   name: z
     .string()
-    .min(3)
-    .max(60)
+    .check(minChars(3), maxChars(60))
     .refine((v) => !containsProfanity(v), {
       message: "Please choose a different group name",
     }),
@@ -148,12 +145,12 @@ export const updateGroupSettingsSchema = z.object({
  * returned (older app builds rely on that); `before` is the last round id shown.
  */
 export const groupHistoryQuerySchema = z.object({
-  before: z.string().min(1).optional(),
+  before: z.string().check(minChars(1)).optional(),
   limit: z.coerce.number().int().min(1).max(50).optional(),
 });
 
 export const joinGroupSchema = z.object({
-  inviteCode: z.string().min(6).max(12),
+  inviteCode: z.string().check(minChars(6), maxChars(12)),
 });
 
 export const submitLegSchema = z.object({
@@ -185,7 +182,7 @@ export const adminSettleRoundSchema = z.object({
         outcome: z.enum(["won", "lost", "void"]),
       })
     )
-    .min(1),
+    .check(minItems(1)),
 });
 
 /** Admin override of a synced match score (locks the row against feed overwrites). */
@@ -203,12 +200,12 @@ export const adminCorrectLegOutcomeSchema = z.object({
 });
 
 export const pushTokenSchema = z.object({
-  token: z.string().min(10),
+  token: z.string().check(minChars(10)),
   platform: z.enum(["ios", "android"]),
 });
 
 export const deletePushTokenSchema = z.object({
-  token: z.string().min(10).optional(),
+  token: z.string().check(minChars(10)).optional(),
 });
 
 export const notificationPreferencesSchema = z.object({

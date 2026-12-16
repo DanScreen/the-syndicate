@@ -3,13 +3,14 @@ import { messageReportedEmail } from "@/lib/admin/email-templates";
 import { requireSession } from "@/lib/api-auth";
 import { sendEmail } from "@/lib/notifications/email";
 import { prisma } from "@tiki-acca/database";
+import { maxChars } from "@tiki-acca/shared";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 type Params = { params: Promise<{ id: string }> };
 
 const reportSchema = z.object({
-  reason: z.string().trim().max(500).optional(),
+  reason: z.string().trim().check(maxChars(500)).optional(),
 });
 
 /** Report a chat message for moderation (App Review 1.2). */

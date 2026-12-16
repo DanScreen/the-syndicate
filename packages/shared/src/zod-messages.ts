@@ -115,3 +115,64 @@ function zod3Message(iss: z.core.$ZodRawIssue): string | undefined {
 }
 
 z.config({ customError: zod3Message });
+
+/**
+ * Zod 3's string `.min(n)` / `.max(n)`. Zod 4.6 counts a string's length in
+ * Unicode code points where Zod 3 counted UTF-16 units, so an emoji, which is
+ * one code point and two units, moved every limit: a group called "🔥🔥" (four
+ * units, two code points) passed `.min(3)` before and failed it after, and
+ * `.max(60)` let through 120 units of emoji. Zod 4's length check also runs on
+ * any value with a `length`, so an array sent where a string belongs got a
+ * second "Array must contain…" error that Zod 3 never gave.
+ *
+ * These checks count `String.length` and run only once the value is known to
+ * be a string, as Zod 3 did. They raise Zod's own `too_small` / `too_big`
+ * issue, so the message above applies unchanged. Use them for every string
+ * length limit: `z.string().check(minChars(3), maxChars(60))`.
+ */
+export function minChars(minimum: number): z.core.CheckFn<string> {
+  return (ctx) => {
+    if (ctx.value.length >= minimum) return;
+    ctx.issues.push({
+      code: "too_small",
+      origin: "string",
+      minimum,
+      inclusive: true,
+      input: ctx.value,
+      continue: true,
+    });
+  };
+}
+
+/** Zod 3's string `.max(n)`, counted in UTF-16 units; see {@link minChars}. */
+export function maxChars(maximum: number): z.core.CheckFn<string> {
+  return (ctx) => {
+    if (ctx.value.length <= maximum) return;
+    ctx.issues.push({
+      code: "too_big",
+      origin: "string",
+      maximum,
+      inclusive: true,
+      input: ctx.value,
+      continue: true,
+    });
+  };
+}
+
+/**
+ * Zod 3's array `.min(n)`: measured only once the value is known to be an
+ * array, so a string sent in its place gets the one "Expected array" error.
+ */
+export function minItems(minimum: number): z.core.CheckFn<unknown[]> {
+  return (ctx) => {
+    if (ctx.value.length >= minimum) return;
+    ctx.issues.push({
+      code: "too_small",
+      origin: "array",
+      minimum,
+      inclusive: true,
+      input: ctx.value,
+      continue: true,
+    });
+  };
+}

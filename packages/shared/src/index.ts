@@ -28,3 +28,4 @@ export * from "./copy";
 export * from "./member-display";
 export * from "./leaderboard-display";
 export * from "./home-card-state";
+export { minChars, maxChars } from "./zod-messages";

@@ -1,7 +1,7 @@
 import { anonymiseAccount } from "@/lib/account-removal";
 import { requireSession } from "@/lib/api-auth";
 import { prisma } from "@tiki-acca/database";
-import { avatarPath } from "@tiki-acca/shared";
+import { avatarPath, minChars } from "@tiki-acca/shared";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -35,7 +35,7 @@ export async function GET() {
   return NextResponse.json({ user: { ...rest, avatarUrl: avatarPath(avatarKey) } });
 }
 
-const deleteAccountSchema = z.object({ password: z.string().min(1) });
+const deleteAccountSchema = z.object({ password: z.string().check(minChars(1)) });
 
 /**
  * Delete the account (App Review 5.1.1(v)). Personal data is anonymised and all

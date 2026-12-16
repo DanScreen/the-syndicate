@@ -1,0 +1,4 @@
+{
+  "_comment": "The Expo SDK major each app.json version's store build was made with. scripts/check-ota-runtime.js refuses `npm run update:*` when it differs from the installed SDK, because runtimeVersion.policy is appVersion and an update would reach binaries with different native code. Add the new version here when you bump app.json.",
+  "1.1.2": 54
+}
