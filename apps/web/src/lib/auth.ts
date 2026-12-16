@@ -7,11 +7,15 @@ import { resolveUserRole } from "@/lib/admin/auth";
 import { authConfig } from "@/lib/auth.config";
 import { normalizeEmail } from "@/lib/auth-email";
 import { recordAnalyticsEventAsync } from "@/lib/analytics";
+import { passwordFingerprint } from "@/lib/password-fingerprint";
 import { clientIpFrom, isRateLimited } from "@/lib/rate-limit";
 
 /** Sign-in attempts per IP per window — checked before any bcrypt work. */
 const SIGN_IN_LIMIT = 10;
 const SIGN_IN_WINDOW_MS = 5 * 60 * 1000;
+/** Per-account cap so a botnet of IPs cannot brute-force one password. */
+const EMAIL_LIMIT = 10;
+const EMAIL_WINDOW_MS = 15 * 60_000;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -24,6 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.firstName = user.firstName;
         token.role = user.role ?? "user";
         token.isEmailVerified = user.isEmailVerified;
+        token.pwd = user.pwd;
         return token;
       }
 
@@ -33,15 +38,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (userId) {
         const current = await prisma.user.findUnique({
           where: { id: userId },
-          select: { role: true, email: true, emailVerifiedAt: true },
+          select: {
+            role: true,
+            email: true,
+            emailVerifiedAt: true,
+            passwordHash: true,
+          },
         });
-        if (current) {
-          token.role = await resolveUserRole(userId, current.email, current.role);
-          token.email = current.email;
-          token.isEmailVerified = current.emailVerifiedAt !== null;
-        } else {
-          token.role = "user";
-        }
+        // Deleted user, or password changed since this token was issued:
+        // returning null ends the session (Auth.js clears the cookie).
+        if (!current) return null;
+        const fingerprint = passwordFingerprint(current.passwordHash);
+        if (token.pwd && token.pwd !== fingerprint) return null;
+        // Tokens issued before this check have no pwd; adopt the current one.
+        token.pwd = fingerprint;
+        token.role = await resolveUserRole(
+          userId,
+          current.email,
+          current.role,
+          current.emailVerifiedAt != null
+        );
+        token.email = current.email;
+        token.isEmailVerified = current.emailVerifiedAt !== null;
       }
 
       return token;
@@ -66,6 +84,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (!parsed.success) return null;
 
           const email = normalizeEmail(parsed.data.email);
+          if (
+            isRateLimited(
+              `sign-in-email:${email.toLowerCase()}`,
+              EMAIL_LIMIT,
+              EMAIL_WINDOW_MS
+            )
+          ) {
+            return null;
+          }
           const user = await prisma.user.findFirst({
             where: { email: { equals: email, mode: "insensitive" } },
           });
@@ -77,7 +104,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           );
           if (!valid) return null;
 
-          const role = await resolveUserRole(user.id, user.email, user.role);
+          const role = await resolveUserRole(
+            user.id,
+            user.email,
+            user.role,
+            user.emailVerifiedAt != null
+          );
           recordAnalyticsEventAsync({
             type: "login",
             userId: user.id,
@@ -91,6 +123,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             firstName: user.firstName,
             role,
             isEmailVerified: user.emailVerifiedAt !== null,
+            pwd: passwordFingerprint(user.passwordHash),
           };
         } catch (err) {
           console.error("[auth] authorize failed", err);

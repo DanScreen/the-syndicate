@@ -38,7 +38,8 @@
     "postcss": "^8.5.31",
     "@prisma/config": {
       "deepmerge-ts": "8.0.2"
-    }
+    },
+    "effect": "3.22.6"
   },
   "dependencies": {
     "react": "19.1.0",

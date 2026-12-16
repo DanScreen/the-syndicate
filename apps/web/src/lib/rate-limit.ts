@@ -45,7 +45,7 @@ export function retryAfterSeconds(key: string): number {
 /**
  * Client IP for rate-limit keys. Prefers Cloudflare's header (trustworthy
  * once the origin-auth check guarantees traffic came via Cloudflare), then
- * the first hop of x-forwarded-for (set by Cloud Run), else "unknown" —
+ * the LAST hop of x-forwarded-for, else "unknown" —
  * which still throttles direct floods, just collectively.
  */
 export function clientIpFrom(headers: Headers): string {
@@ -53,8 +53,11 @@ export function clientIpFrom(headers: Headers): string {
   if (cf) return cf.trim();
   const xff = headers.get("x-forwarded-for");
   if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first) return first;
+    // The left-most entries are client-supplied and trivially spoofed; the
+    // platform's front end appends the address it actually saw, so the
+    // right-most entry is the only one we can trust.
+    const last = xff.split(",").at(-1)?.trim();
+    if (last) return last;
   }
   return "unknown";
 }

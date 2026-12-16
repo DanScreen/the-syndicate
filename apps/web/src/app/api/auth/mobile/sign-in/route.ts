@@ -12,6 +12,9 @@ import { NextResponse } from "next/server";
 
 const SIGN_IN_LIMIT = 10;
 const SIGN_IN_WINDOW_MS = 5 * 60 * 1000;
+/** Per-account cap so a botnet of IPs cannot brute-force one password. */
+const EMAIL_LIMIT = 10;
+const EMAIL_WINDOW_MS = 15 * 60_000;
 
 export async function POST(request: Request) {
   try {
@@ -33,6 +36,13 @@ export async function POST(request: Request) {
     }
 
     const email = normalizeEmail(parsed.data.email);
+    const emailKey = `sign-in-email:${email.toLowerCase()}`;
+    if (isRateLimited(emailKey, EMAIL_LIMIT, EMAIL_WINDOW_MS)) {
+      return NextResponse.json(
+        { error: "Too many sign-in attempts. Try again shortly." },
+        { status: 429, headers: { "Retry-After": String(retryAfterSeconds(emailKey)) } }
+      );
+    }
     const user = await prisma.user.findFirst({
       where: { email: { equals: email, mode: "insensitive" } },
     });
@@ -45,7 +55,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
-    await resolveUserRole(user.id, user.email, user.role);
+    await resolveUserRole(user.id, user.email, user.role, user.emailVerifiedAt != null);
     recordAnalyticsEventAsync({
       type: "login",
       userId: user.id,

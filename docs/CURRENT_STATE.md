@@ -667,6 +667,17 @@ Not yet run on a device: layout was checked by typecheck, lint and code review o
 
 Hero with an animated example acca in a phone frame (`acca-hero.tsx`; static under `prefers-reduced-motion`), a three-step scroll story (`scroll-story.tsx`), a playable "Pick your leg" demo (`pick-your-leg.tsx`), an example group chat strip (`banter-strip.tsx`), FAQ accordions, closing CTA and a sticky sign-up bar on phones (`sticky-mobile-cta.tsx`). All demo odds and bookmakers are examples and labelled as such. The demo group is **Saturday Squad** with **Dan, Matty and Tom**, carried over from the original homepage: they are the friends who pioneered the game, so keep these names (`exampleMates` in `lib/marketing-content.ts`). No store badges: there is no public store listing URL yet.
 
+## Security
+
+- **Admin role** comes from `ADMIN_EMAILS` only once the account's email is verified (`resolveUserRole` takes `emailVerified`); sign-up always creates a `user`.
+- **Web sessions end on password change.** The JWT carries `pwd`, a fingerprint of the password hash (`lib/password-fingerprint.ts`); the `jwt` callback in `lib/auth.ts` returns `null` (Auth.js clears the cookie) if the user is gone or the fingerprint differs. Older tokens without `pwd` adopt the current one.
+- **Sign-in limits:** per IP (existing) plus per email (10 per 15 min) on web and mobile sign-in. `clientIpFrom` prefers `cf-connecting-ip`, else the right-most `x-forwarded-for` entry (left-most is client-supplied).
+- **Group join** is limited to 20 attempts per user per hour; bad JSON returns 400.
+- **Leg edit/delete** requires current group membership.
+- **Cron secret** is compared in constant time; invite codes use `crypto.randomInt`.
+- **Security headers** on every route (`next.config.ts`): `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, HSTS.
+- **Dependencies:** Next 15.5.31; root `overrides` pin `effect` 3.22.6 (under `@prisma/config`). Still flagged by `npm audit` and needing major upgrades: Zod 4, the Expo / React Native chain (tar, glob, minimatch, semver, decode-uri-component, css-what), and `image-size` / `uuid` pinned by their parents.
+
 ## Known limitations
 
 1. **Results coverage:** Free-tier football-data.org competitions have two sources (consensus); League One, League Two, CL Qualification, Europa League, Carabao Cup, Nations League and FA Cup have **API-Football only** — without `API_FOOTBALL_KEY` they fall back to manual settlement in `/admin/settlement`. A single source still settles (`single`), so a wrong API-Football score on those competitions is caught only by the 24h reconcile or an admin. Cards and `to_qualify` legs, and corners legs on extra-time matches, are always admin-settled. Legs placed before this shipped have no `Match` until the next cron links them. EPL/Championship may be empty off-season.

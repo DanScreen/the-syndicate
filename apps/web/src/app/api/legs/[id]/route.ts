@@ -52,6 +52,16 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: "You can only edit your own leg" }, { status: 403 });
   }
 
+  const membership = await prisma.groupMember.findUnique({
+    where: {
+      groupId_userId: { groupId: leg.round.groupId, userId: session!.user!.id },
+    },
+    select: { userId: true },
+  });
+  if (!membership) {
+    return NextResponse.json({ error: "You are no longer a member of this group" }, { status: 403 });
+  }
+
   const round = leg.round;
   if (round.status !== "open" && round.status !== "locked") {
     return NextResponse.json({ error: "Round is already settled" }, { status: 400 });
@@ -261,6 +271,16 @@ export async function DELETE(_request: Request, { params }: Params) {
 
   if (leg.userId !== session!.user!.id) {
     return NextResponse.json({ error: "You can only remove your own leg" }, { status: 403 });
+  }
+
+  const membership = await prisma.groupMember.findUnique({
+    where: {
+      groupId_userId: { groupId: leg.round.groupId, userId: session!.user!.id },
+    },
+    select: { userId: true },
+  });
+  if (!membership) {
+    return NextResponse.json({ error: "You are no longer a member of this group" }, { status: 403 });
   }
 
   if (leg.round.status !== "open") {

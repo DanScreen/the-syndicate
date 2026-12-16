@@ -1,4 +1,11 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+
+/** Constant-time string compare (digests have equal length). */
+export function secretsMatch(a: string, b: string): boolean {
+  const digest = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
 
 export function requireCronSecret(request: Request): NextResponse | null {
   const secret = process.env.CRON_SECRET;
@@ -7,7 +14,7 @@ export function requireCronSecret(request: Request): NextResponse | null {
   }
 
   const auth = request.headers.get("authorization");
-  if (auth !== `Bearer ${secret}`) {
+  if (!auth || !secretsMatch(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

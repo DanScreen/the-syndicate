@@ -8,8 +8,21 @@ const nextConfig: NextConfig = {
   output: "standalone",
   transpilePackages: ["@tiki-acca/client", "@tiki-acca/shared", "@tiki-acca/database"],
   async headers() {
-    if (!corsOrigin) return [];
+    const security = {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains",
+        },
+      ],
+    };
+    if (!corsOrigin) return [security];
     return [
+      security,
       {
         source: "/api/:path*",
         headers: [

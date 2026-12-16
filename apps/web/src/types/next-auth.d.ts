@@ -16,6 +16,8 @@ declare module "next-auth" {
     firstName?: string;
     role?: UserRole;
     isEmailVerified?: boolean;
+    /** Password fingerprint, copied into the JWT at sign-in. */
+    pwd?: string;
   }
 }
 
@@ -25,5 +27,7 @@ declare module "next-auth/jwt" {
     firstName?: string;
     role?: UserRole;
     isEmailVerified?: boolean;
+    /** Fingerprint of the password hash the session was issued under. */
+    pwd?: string;
   }
 }
