@@ -84,4 +84,14 @@ test("players and groups appear on the global leaderboards, and players can hide
   const insights = page.getByTestId("pick-insights");
   await expect(insights).toContainText("Picks by odds");
   await expect(insights).toContainText("5 wins in a row");
+
+  // Competition and bet type tables: bets, average odds, win rate, avg points.
+  const competition = page.getByTestId("pick-competitions").getByRole("row", { name: /Premier League/ });
+  await expect(competition).toContainText("5");
+  await expect(competition).toContainText("2.50");
+  await expect(competition).toContainText("100%");
+  await expect(competition).toContainText("+1.50");
+  await expect(
+    page.getByTestId("pick-bet-types").getByRole("row", { name: /Match result/ })
+  ).toContainText("+1.50");
 });

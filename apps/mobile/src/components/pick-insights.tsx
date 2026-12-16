@@ -1,19 +1,25 @@
 import { colors } from "@/config";
+import { useState } from "react";
 import {
+  PICK_CATEGORY_MIN_LEGS,
+  PICK_CATEGORY_ROWS_SHOWN,
   bestOddsBand,
   describeAccaContribution,
   describeCurrentStreak,
   describeOddsValue,
+  describePickCategory,
   describeStreakRecord,
   formatOdds,
   formatOddsValueHeadline,
   formatSignedPoints,
+  isSmallPickSample,
   recentMonths,
   type MonthlyReturn,
   type OddsBandInsight,
+  type PickCategoryRow,
   type PickInsights as PickInsightsData,
 } from "@tiki-acca/shared";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 function pointsColor(points: number) {
   if (points > 0.005) return colors.success;
@@ -101,6 +107,57 @@ function Sides({ insights }: { insights: PickInsightsData }) {
           </Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Competitions or bet types, best average points first (matches web `CategoryTable`). */
+function CategoryList({ title, rows }: { title: string; rows: PickCategoryRow[] }) {
+  const [showAll, setShowAll] = useState(false);
+  if (rows.length === 0) return null;
+  const shown = showAll ? rows : rows.slice(0, PICK_CATEGORY_ROWS_SHOWN);
+  const hidden = rows.length - shown.length;
+  const anySmall = shown.some(isSmallPickSample);
+  return (
+    <View style={styles.card}>
+      <SectionLabel>{title}</SectionLabel>
+      <Text style={styles.note}>
+        Best average points per bet first.
+        {anySmall ? ` Faded rows have fewer than ${PICK_CATEGORY_MIN_LEGS} bets.` : ""}
+      </Text>
+      {shown.map((row) => {
+        const small = isSmallPickSample(row);
+        return (
+          <View
+            key={row.key}
+            style={[styles.rowBetween, styles.listRow, small && styles.faded]}
+            accessible
+            accessibilityLabel={`${row.label}: ${formatSignedPoints(row.avgPoints)} average points. ${describePickCategory(row)}`}
+          >
+            <View style={styles.flex}>
+              <Text style={styles.rowTitle} numberOfLines={1}>
+                {row.label}
+              </Text>
+              <Text style={styles.rowMeta}>{describePickCategory(row)}</Text>
+            </View>
+            <Text style={[styles.rowValue, { color: pointsColor(row.avgPoints) }]}>
+              {formatSignedPoints(row.avgPoints)} avg
+            </Text>
+          </View>
+        );
+      })}
+      {hidden > 0 || showAll ? (
+        <Pressable
+          onPress={() => setShowAll((v) => !v)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={styles.showAll}
+        >
+          <Text style={styles.showAllText}>
+            {showAll ? "Show fewer" : `Show all ${rows.length}`}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -202,6 +259,8 @@ export function PickInsights({ insights }: { insights: PickInsightsData }) {
       ) : null}
       <OddsBands insights={insights} />
       <Sides insights={insights} />
+      <CategoryList title="By competition" rows={insights.competitions ?? []} />
+      <CategoryList title="By bet type" rows={insights.betTypes ?? []} />
       <MonthlyReturns months={insights.months} />
       <TopWins insights={insights} />
     </View>
@@ -243,6 +302,9 @@ const styles = StyleSheet.create({
   rowTitle: { color: colors.text, fontSize: 14, fontWeight: "500" },
   rowMeta: { color: colors.muted, fontSize: 12 },
   rowValue: { fontSize: 14, fontWeight: "600" },
+  faded: { opacity: 0.55 },
+  showAll: { marginTop: 8, alignSelf: "flex-start" },
+  showAllText: { color: colors.accent, fontSize: 12, fontWeight: "600" },
   meterTrack: {
     height: 8,
     borderRadius: 4,

@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import {
   BRAND_COLORS,
+  PICK_CATEGORY_MIN_LEGS,
+  PICK_CATEGORY_ROWS_SHOWN,
   bestOddsBand,
   describeAccaContribution,
   describeCurrentStreak,
@@ -10,9 +13,11 @@ import {
   formatOdds,
   formatOddsValueHeadline,
   formatSignedPoints,
+  isSmallPickSample,
   recentMonths,
   type MonthlyReturn,
   type OddsBandInsight,
+  type PickCategoryRow,
   type PickInsights as PickInsightsData,
 } from "@tiki-acca/shared";
 import {
@@ -151,6 +156,78 @@ function Sides({ insights }: { insights: PickInsightsData }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Competitions or bet types, best average points first, with sample context. */
+function CategoryTable({
+  title,
+  nameHeader,
+  rows,
+  testId,
+}: {
+  title: string;
+  nameHeader: string;
+  rows: PickCategoryRow[];
+  testId: string;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  if (rows.length === 0) return null;
+  const shown = showAll ? rows : rows.slice(0, PICK_CATEGORY_ROWS_SHOWN);
+  const hidden = rows.length - shown.length;
+  const anySmall = shown.some(isSmallPickSample);
+  return (
+    <div className="rounded-xl border border-border bg-card p-4" data-testid={testId}>
+      <SectionLabel>{title}</SectionLabel>
+      <p className="mt-1 text-xs text-muted">
+        Best average points per bet first.
+        {anySmall ? ` Faded rows have fewer than ${PICK_CATEGORY_MIN_LEGS} bets.` : ""}
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="pb-2 font-normal">{nameHeader}</th>
+              <th className="pb-2 pl-3 text-right font-normal">Bets</th>
+              <th className="pb-2 pl-3 text-right font-normal">Avg odds</th>
+              <th className="pb-2 pl-3 text-right font-normal">Won</th>
+              <th className="pb-2 pl-3 text-right font-normal">Avg pts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row) => (
+              <tr
+                key={row.key}
+                className={`border-t border-border ${isSmallPickSample(row) ? "text-muted" : ""}`}
+              >
+                <td className="max-w-[12rem] truncate py-2" title={row.label}>
+                  {row.label}
+                </td>
+                <td className="py-2 pl-3 text-right tabular-nums">{row.legs}</td>
+                <td className="py-2 pl-3 text-right tabular-nums">{formatOdds(row.avgOdds)}</td>
+                <td className="py-2 pl-3 text-right tabular-nums">
+                  {row.winRate != null ? `${row.winRate}%` : "—"}
+                </td>
+                <td
+                  className={`py-2 pl-3 text-right font-medium tabular-nums ${pointsClass(row.avgPoints)}`}
+                >
+                  {formatSignedPoints(row.avgPoints)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {hidden > 0 || showAll ? (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-2 text-xs font-medium text-accent hover:underline"
+        >
+          {showAll ? "Show fewer" : `Show all ${rows.length}`}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -299,6 +376,21 @@ export function PickInsights({ insights }: { insights: PickInsightsData }) {
       <div className="grid gap-3 lg:grid-cols-2">
         <OddsBands insights={insights} />
         <Sides insights={insights} />
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <CategoryTable
+          title="By competition"
+          nameHeader="Competition"
+          rows={insights.competitions ?? []}
+          testId="pick-competitions"
+        />
+        <CategoryTable
+          title="By bet type"
+          nameHeader="Bet type"
+          rows={insights.betTypes ?? []}
+          testId="pick-bet-types"
+        />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { computePickInsights, pickStreaks, selectionSideFor } from "./compute-pick-insights";
+import { encodeLineKey } from "@tiki-acca/shared";
 import { testLeg, testRound } from "./test-fixtures";
 
 const day = (d: string) => ({ kickoff: new Date(`${d}T15:00:00Z`) });
@@ -116,11 +117,93 @@ describe("computePickInsights", () => {
     });
   });
 
+  it("ranks competitions by average points, with bets and average odds", () => {
+    // All four of my legs are Premier League in the shared fixture (1.9 / 4, float-rounded).
+    assert.deepEqual(insights.competitions, [
+      {
+        key: "Premier League",
+        label: "Premier League",
+        legs: 4,
+        won: 2,
+        lost: 1,
+        winRate: 66.7,
+        avgOdds: 2.33,
+        netPoints: 1.9,
+        avgPoints: 0.47,
+      },
+    ]);
+  });
+
   it("is empty with no settled picks", () => {
     const empty = computePickInsights([], "me");
     assert.equal(empty.value, null);
     assert.equal(empty.streaks.current, null);
     assert.ok(empty.oddsBands.every((b) => b.legs === 0));
     assert.equal(empty.months.length, 0);
+  });
+});
+
+describe("computePickInsights categories", () => {
+  const cl = { competition: "Champions League", competitionId: "ucl" };
+  const btts = { marketType: "both_teams_score", marketLabel: "Both teams to score", selectionLabel: "Yes", selectionId: "yes" };
+  const goals = (line: number) => ({
+    marketType: `over_under_${encodeLineKey(line)}`,
+    marketLabel: `Goals over/under ${line}`,
+    selectionLabel: `Over ${line}`,
+    selectionId: "over",
+  });
+  const rounds = [
+    testRound("c1", [
+      testLeg("me", "won", 2.0, { ...cl, ...btts }),
+      testLeg("me", "lost", 1.5, { legIndex: 2, ...goals(1.5) }),
+    ]),
+    testRound("c2", [
+      testLeg("me", "won", 1.8, { ...cl, ...goals(2.5) }),
+      testLeg("me", "pending", 9.0, { legIndex: 2, ...cl }),
+      testLeg("mate", "won", 5.0, { ...cl }),
+    ]),
+    testRound("c3", [testLeg("me", "lost", 3.0, {})]),
+  ].map((round) => ({ round, groupName: "Lads" }));
+  const insights = computePickInsights(rounds, "me");
+
+  it("orders competitions best average first, ignoring pending and other members' legs", () => {
+    assert.deepEqual(
+      insights.competitions.map((c) => [c.label, c.legs, c.avgOdds, c.avgPoints]),
+      [
+        ["Champions League", 2, 1.9, 0.9],
+        ["Premier League", 2, 2.25, -1],
+      ]
+    );
+  });
+
+  it("groups bet types by market family, so goal lines share a row", () => {
+    assert.deepEqual(
+      insights.betTypes.map((b) => [b.label, b.legs, b.won, b.lost, b.winRate, b.avgOdds, b.netPoints]),
+      [
+        ["Both teams to score", 1, 1, 0, 100, 2, 1],
+        ["Goals over/under", 2, 1, 1, 50, 1.65, -0.2],
+        ["Match result", 1, 0, 1, 0, 3, -1],
+      ]
+    );
+  });
+
+  it("breaks average-points ties by the bigger sample", () => {
+    const tied = computePickInsights(
+      [
+        testRound("t1", [
+          testLeg("me", "void", 2.0, { competition: "Serie A" }),
+          testLeg("me", "void", 2.0, { legIndex: 2, competition: "La Liga" }),
+          testLeg("me", "void", 2.0, { legIndex: 3, competition: "La Liga" }),
+        ]),
+      ].map((round) => ({ round, groupName: "Lads" })),
+      "me"
+    );
+    assert.deepEqual(
+      tied.competitions.map((c) => [c.label, c.legs, c.winRate]),
+      [
+        ["La Liga", 2, null],
+        ["Serie A", 1, null],
+      ]
+    );
   });
 });

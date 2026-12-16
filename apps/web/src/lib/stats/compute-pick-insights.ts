@@ -9,6 +9,7 @@ import {
   type MonthlyReturn,
   type OddsBandInsight,
   type OddsValueInsight,
+  type PickCategoryRow,
   type PickHighlight,
   type PickInsights,
   type PickStreaks,
@@ -16,6 +17,7 @@ import {
   type SelectionSideKey,
 } from "@tiki-acca/shared";
 import {
+  betTypeForLeg,
   legPoints,
   roundAccaDecided,
   roundOutcomes,
@@ -191,6 +193,43 @@ function topWins(legs: ScoredLeg[], count = 3): PickHighlight[] {
     }));
 }
 
+/**
+ * Settled legs grouped by `keyFn`, best average points first. Ties go to the
+ * bigger sample, then alphabetical, so the order is stable.
+ */
+function pickCategories(
+  legs: ScoredLeg[],
+  keyFn: (leg: Leg) => string | null
+): PickCategoryRow[] {
+  const byKey = new Map<string, ScoredLeg[]>();
+  for (const s of legs) {
+    const key = keyFn(s.leg)?.trim();
+    if (!key) continue;
+    byKey.set(key, [...(byKey.get(key) ?? []), s]);
+  }
+  return [...byKey.entries()]
+    .map(([key, inKey]) => {
+      const won = inKey.filter((s) => s.leg.outcome === "won").length;
+      const lost = inKey.filter((s) => s.leg.outcome === "lost").length;
+      const netPoints = inKey.reduce((sum, s) => sum + s.points, 0);
+      return {
+        key,
+        label: key,
+        legs: inKey.length,
+        won,
+        lost,
+        winRate: rate(won, lost),
+        avgOdds: round2(inKey.reduce((sum, s) => sum + s.leg.odds, 0) / inKey.length),
+        netPoints: round2(netPoints),
+        avgPoints: round2(netPoints / inKey.length),
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.avgPoints - a.avgPoints || b.legs - a.legs || a.label.localeCompare(b.label)
+    );
+}
+
 function accaContribution(rounds: InsightRound[], userId: string): AccaContribution {
   const result: AccaContribution = {
     accasPlayed: 0,
@@ -239,5 +278,7 @@ export function computePickInsights(
     value: oddsValue(legs),
     topWins: topWins(legs),
     acca: accaContribution(rounds, userId),
+    competitions: pickCategories(legs, (l) => l.competition),
+    betTypes: pickCategories(legs, betTypeForLeg),
   };
 }

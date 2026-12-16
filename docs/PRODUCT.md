@@ -59,7 +59,7 @@ While the bet is open: leg picker shows **best odds only** per selection; **Comp
 ### 6. Admin (developers only)
 **Public leaderboards:** every signed-in user can open **Leaderboards** (header nav, bottom tab bar, app tab) to see the top players and groups across the platform for the current season, this month or all time, and where they stand. Players need a few decided picks to rank. Anyone can hide their name from Account ("Show me on public leaderboards"); they still rank, as "Player #N". → [specs/seasons-and-public-leaderboards.md](./specs/seasons-and-public-leaderboards.md)
 
-**Pick insights:** **Performance** shows what your choices say about you — whether you beat the odds, your hit rate by price band and by home/draw/away, points per month, streaks, your best wins and how often your legs carry (or sink) the group acca. Narrowed by the same group filter as the rest of the page.
+**Pick insights:** **Performance** shows what your choices say about you — whether you beat the odds, your hit rate by price band and by home/draw/away, which competitions and bet types earn you the most points per bet (with how many bets and at what average odds), points per month, streaks, your best wins and how often your legs carry (or sink) the group acca. Narrowed by the same group filter as the rest of the page.
 
 Platform admins (`ADMIN_EMAILS`) see an **Admin** tab in the header with `/admin` (product metrics) and platform-wide leaderboards. Role refreshes from DB on each session — no re-login needed after adding an email.
 
@@ -105,7 +105,7 @@ Platform admins (`ADMIN_EMAILS`) see an **Admin** tab in the header with `/admin
 - [ ] Settle-day recap share card — [specs/settle-recap-share.md](./specs/settle-recap-share.md)
 - [ ] Affiliate links + improved betslip deeplinks — [specs/affiliate-and-betslips.md](./specs/affiliate-and-betslips.md)
 - [x] Public player + group leaderboards with seasons (Phase 1) — [specs/seasons-and-public-leaderboards.md](./specs/seasons-and-public-leaderboards.md)
-- [x] Pick insights on Performance (odds bands, sides, monthly returns, streaks, odds value, acca contribution)
+- [x] Pick insights on Performance (odds bands, sides, competitions and bet types by average points, monthly returns, streaks, odds value, acca contribution)
 - [ ] Monthly awards + season filters (Phases 2–3 of the same spec)
 - [ ] Streaks & badges — [specs/streaks-and-badges.md](./specs/streaks-and-badges.md) competitions
 

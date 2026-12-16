@@ -13,11 +13,13 @@ import {
   describeAccaContribution,
   describeCurrentStreak,
   describeOddsValue,
+  describePickCategory,
   describeStreakRecord,
   filterUserStatsByGroup,
   formatBetAxisLabel,
   formatMonthLabel,
   formatOddsValueHeadline,
+  isSmallPickSample,
   formatSignedPoints,
   hasPickInsights,
   oddsBandFor,
@@ -46,6 +48,8 @@ function insights(legs: number): PickInsights {
     value: null,
     topWins: [],
     acca: { accasPlayed: 0, accasWon: 0, yourLegsLanded: 0, yourLegLost: 0, onlyYourLegLost: 0 },
+    competitions: [],
+    betTypes: [],
   };
 }
 
@@ -237,5 +241,26 @@ describe("insight tile copy", () => {
       acca.detail,
       "Your legs came in on 4 of 6 accas, and 1 of the 6 won outright. 1 lost on your leg alone."
     );
+  });
+
+  it("describes a competition / bet type row with its sample", () => {
+    const row = {
+      key: "Premier League",
+      label: "Premier League",
+      legs: 5,
+      won: 3,
+      lost: 2,
+      winRate: 60,
+      avgOdds: 2.1,
+      netPoints: 1.4,
+      avgPoints: 0.28,
+    };
+    assert.equal(describePickCategory(row), "5 bets · avg odds 2.10 · 60% won");
+    assert.equal(
+      describePickCategory({ ...row, legs: 1, won: 0, lost: 0, winRate: null }),
+      "1 bet · avg odds 2.10"
+    );
+    assert.equal(isSmallPickSample(row), false);
+    assert.equal(isSmallPickSample({ legs: 2 }), true);
   });
 });

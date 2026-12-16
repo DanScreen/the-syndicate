@@ -3,6 +3,7 @@ import type {
   MonthlyReturn,
   OddsBandKey,
   OddsValueInsight,
+  PickCategoryRow,
   PickInsights,
   PickStreaks,
   SelectionSideKey,
@@ -204,6 +205,27 @@ export function bestOddsBand(insights: PickInsights, minLegs = 3) {
   );
   if (eligible.length < 2) return null;
   return [...eligible].sort((a, b) => (b.avgPoints ?? 0) - (a.avgPoints ?? 0))[0]!;
+}
+
+/** Rows with fewer settled bets than this are flagged as a small sample. */
+export const PICK_CATEGORY_MIN_LEGS = 3;
+
+/** Rows shown before "Show all" in the competition / bet type tables. */
+export const PICK_CATEGORY_ROWS_SHOWN = 6;
+
+/** True when a category's average rests on too few bets to read much into. */
+export function isSmallPickSample(row: Pick<PickCategoryRow, "legs">): boolean {
+  return row.legs < PICK_CATEGORY_MIN_LEGS;
+}
+
+/** "5 bets · avg odds 2.10 · 60% won" — context line for a category row. */
+export function describePickCategory(row: PickCategoryRow): string {
+  const parts = [
+    `${row.legs} bet${row.legs === 1 ? "" : "s"}`,
+    `avg odds ${row.avgOdds.toFixed(2)}`,
+  ];
+  if (row.winRate != null) parts.push(`${row.winRate}% won`);
+  return parts.join(" · ");
 }
 
 /** Most recent `count` months, oldest first, for compact charts. */

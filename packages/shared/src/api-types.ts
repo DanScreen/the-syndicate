@@ -424,6 +424,25 @@ export type AccaContribution = {
   onlyYourLegLost: number;
 };
 
+/**
+ * One competition or bet type the user has picked in. Sorted by `avgPoints`
+ * (best first); `legs` and `avgOdds` say how much weight the average carries.
+ */
+export type PickCategoryRow = {
+  key: string;
+  label: string;
+  /** Settled legs (won, lost or void). */
+  legs: number;
+  won: number;
+  lost: number;
+  /** won / (won + lost); null when nothing decided. */
+  winRate: number | null;
+  /** Mean decimal odds of the settled legs. */
+  avgOdds: number;
+  netPoints: number;
+  avgPoints: number;
+};
+
 /** Insight into pick choices and returns, for Performance. */
 export type PickInsights = {
   oddsBands: OddsBandInsight[];
@@ -435,6 +454,10 @@ export type PickInsights = {
   /** Up to three biggest winning picks by points. */
   topWins: PickHighlight[];
   acca: AccaContribution;
+  /** By competition, best average points first. */
+  competitions: PickCategoryRow[];
+  /** By bet type (market family), best average points first. */
+  betTypes: PickCategoryRow[];
 };
 
 export type UserStatsChartPoint = {
