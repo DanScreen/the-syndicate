@@ -124,7 +124,7 @@ Web “Add to Home Screen” is a **last-resort fallback** for iPhone friends if
 | QR code won’t connect | Same Wi‑Fi; disable VPN; try `npx expo start --tunnel` |
 | API errors on phone | `.env` must use `https://www.tikiacca.com`, not `localhost` |
 | `expo run:ios --device` signing error | Xcode → Signing & Capabilities → Team = your Apple ID |
-| Expo Go version mismatch | App targets **SDK 54** — update Expo Go from App Store; `npx expo install --fix` in `apps/mobile` |
+| Expo Go version mismatch | App targets **SDK 58** — update Expo Go from App Store; `npx expo install --fix` in `apps/mobile` |
 | `Web Bundling failed` / `react-native-web` | Native app only — don’t press `w` in Expo CLI; scan QR with **Expo Go** or press `i` for Simulator |
 
 ---

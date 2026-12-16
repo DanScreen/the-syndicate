@@ -7,7 +7,7 @@ import { AppState, type AppStateStatus } from "react-native";
 export function ActivityTracker() {
   const { token, user, loading } = useAuth();
   const pathname = usePathname();
-  const appState = useRef<AppStateStatus>(AppState.currentState);
+  const appState = useRef<AppStateStatus>(AppState.currentState as AppStateStatus);
   const initialOpenToken = useRef<string | null>(null);
   const lastPageKey = useRef<string | null>(null);
 
