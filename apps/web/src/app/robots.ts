@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
           "/dashboard",
           "/groups/",
           "/performance",
+          "/leaderboards",
           "/settings/",
           "/account",
           "/sign-in",

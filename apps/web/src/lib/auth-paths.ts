@@ -11,7 +11,8 @@ export function isProtectedPath(path: string): boolean {
     path.startsWith("/admin") ||
     path.startsWith("/settings") ||
     path.startsWith("/account") ||
-    path === "/performance"
+    path === "/performance" ||
+    path === "/leaderboards"
   );
 }
 

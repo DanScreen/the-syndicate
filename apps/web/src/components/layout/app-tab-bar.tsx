@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type TabIconName = "team" | "performance" | "account";
+type TabIconName = "team" | "performance" | "leaderboards" | "account";
 
 /** Mirrors the native app's bottom tabs (apps/mobile app-tab-bar.tsx). */
 const TABS: {
@@ -26,6 +26,12 @@ const TABS: {
     match: (p) => p === "/performance",
   },
   {
+    href: "/leaderboards",
+    label: "Leaderboards",
+    icon: "leaderboards",
+    match: (p) => p === "/leaderboards",
+  },
+  {
     href: "/account",
     label: "Account",
     icon: "account",
@@ -37,6 +43,8 @@ function TabIcon({ name }: { name: TabIconName }) {
   const paths: Record<TabIconName, string> = {
     team: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
     performance: "M4 3v17h17M7 16l4-5 3 3 6-8",
+    leaderboards:
+      "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3",
     account: "M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 21c.7-4.2 3-6.3 7-6.3s6.3 2.1 7 6.3",
   };
   return (

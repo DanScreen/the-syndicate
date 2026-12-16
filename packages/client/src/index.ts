@@ -5,3 +5,4 @@ export * from "./leg-picker";
 export * from "./round-actions";
 export * from "./blocked-members";
 export * from "./group-history";
+export * from "./leaderboards";

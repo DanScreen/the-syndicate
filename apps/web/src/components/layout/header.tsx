@@ -46,9 +46,9 @@ export function SiteHeader() {
 
 export function AppHeader({ userName }: { userName: string }) {
   const navItems = useAppNavItems();
-  // Groups / Performance / Account live in the bottom tab bar on phones —
-  // the hamburger keeps only the secondary links.
-  const tabBarCovered = new Set(["/dashboard", "/performance"]);
+  // Groups / Performance / Leaderboards / Account live in the bottom tab bar
+  // on phones — the hamburger keeps only the secondary links.
+  const tabBarCovered = new Set(["/dashboard", "/performance", "/leaderboards"]);
   const menuItems = navItems.filter((item) => !tabBarCovered.has(item.href));
 
   return (

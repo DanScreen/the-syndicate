@@ -63,6 +63,7 @@ export default function MainLayout() {
       >
         <Stack.Screen name="home" />
         <Stack.Screen name="performance" />
+        <Stack.Screen name="leaderboards" />
         <Stack.Screen name="account" />
         <Stack.Screen name="create-group" />
         <Stack.Screen name="join-group" />
