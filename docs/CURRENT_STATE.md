@@ -491,7 +491,7 @@ Admin-only for now; public rollout planned when user base grows.
 
 Computed on read from settled rounds. No materialised stats tables.
 
-Member summary **best / worst leg** = highest / lowest decimal odds across the member's legs (not round points). Category **best / worst** (competition, bet type, team) on group member breakdown **and** `/performance` = highest / lowest **average points per individual settled leg** (min 3 legs in at least two categories). Pick win rate is won / (won + lost) on that member's legs only — independent of whether the group acca won.
+Member summary **best / worst leg** = highest / lowest decimal odds across the member's legs (not round points). Category **best / worst** (competition, bet type, team) on the group member breakdown = highest / lowest **average points per individual settled leg** (min 3 legs in at least two categories). `/performance` shows only the **team** card from these; competitions and bet types there are the full ranked tables in pick insights (below). The API still returns `competition` / `market` on `UserStatsResponse` for older app builds. Pick win rate is won / (won + lost) on that member's legs only — independent of whether the group acca won.
 
 **Pick insights** (`UserStatsResponse.insights`, and per group on `groupBreakdowns[].insights` so the Performance group filter narrows them via `filterUserStatsByGroup`). Built from the user's resolved legs by `compute-pick-insights.ts`; copy and formatting in `packages/shared/src/stats-display.ts` (`ODDS_BANDS`, `describeOddsValue`, `describeStreakRecord`, `describeAccaContribution`, …). Shown above the charts when `hasPickInsights()`:
 
@@ -500,7 +500,7 @@ Member summary **best / worst leg** = highest / lowest decimal odds across the m
 - **Acca contribution** — on decided group accas you had legs in: how often your legs all landed, and how many accas lost on your leg alone.
 - **Picks by odds** — hit rate and points per band (Under 1.50 / 1.50–1.99 / 2.00–2.99 / 3.00+).
 - **Home / draw / away** — match-result picks split by side.
-- **By competition / By bet type** — every competition and bet type (market family via `betTypeForLeg`, so goal lines share a row) the user has picked, ordered by **average points per bet** (ties: more bets first), with bets, average odds and win rate as context. Rows with fewer than `PICK_CATEGORY_MIN_LEGS` (3) bets are faded; the first `PICK_CATEGORY_ROWS_SHOWN` (6) show, then "Show all". `PickInsights.competitions` / `.betTypes`; row copy from `describePickCategory`.
+- **By competition / By bet type** — every competition and bet type (market family via `betTypeForLeg`, so goal lines share a row) the user has picked, ordered by **average points per bet** (ties: more bets first), with bets, average odds and win rate as context. Rows with fewer than `PICK_CATEGORY_MIN_LEGS` (3) bets are faded; the first `PICK_CATEGORY_ROWS_SHOWN` (6) show, then "Show all". On web below the `sm` breakpoint the win-rate column is hidden so name, bets, odds and points fit a phone without scrolling. `PickInsights.competitions` / `.betTypes`; row copy from `describePickCategory`.
 - **Monthly returns** — points per kickoff month (last 6 on screen), diverging bars.
 - **Best wins** — top 3 winning legs by points.
 

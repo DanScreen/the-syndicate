@@ -470,19 +470,9 @@ export function UserPerformancePanel({
 
       <Text style={styles.meta}>
         Based on your individual picks across groups (not group acca results). Best/worst need
-        3+ legs in two categories.
+        3+ legs on two teams.
       </Text>
 
-      <CategoryRow
-        label="Competition"
-        favourite={filtered.competition.favourite}
-        bestWorst={filtered.competition.bestWorst}
-      />
-      <CategoryRow
-        label="Bet type"
-        favourite={filtered.market.favourite}
-        bestWorst={filtered.market.bestWorst}
-      />
       <CategoryRow
         label="Team"
         favourite={filtered.team.favourite}

@@ -74,7 +74,7 @@ function CategoryRow({
         </div>
       ) : (
         <p className="mt-1 text-xs text-muted">
-          Best/worst needs 3+ legs in two different categories
+          Best/worst needs 3+ legs on two different teams
         </p>
       )}
     </div>
@@ -153,7 +153,7 @@ export function DashboardStats({ userName }: { userName: string }) {
     );
   }
 
-  const { summary, chart, groups, competition, market, team, insights } = filtered;
+  const { summary, chart, groups, team, insights } = filtered;
   const viewingAll = selectedGroupId === "all";
   const shareTitle = selectedGroup
     ? `${selectedGroup.groupName} stats`
@@ -213,31 +213,15 @@ export function DashboardStats({ userName }: { userName: string }) {
       <div className="space-y-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted">
-            Your insights
+            Your teams
           </p>
           <p className="mt-1 text-xs text-muted">
             Based on your individual picks across{" "}
             {viewingAll ? "all groups" : "this group"} (won = odds − 1, lost = −1). Best/worst
-            need 3+ settled legs in at least two categories.
+            need 3+ settled legs on at least two teams.
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <CategoryRow
-            label="Competition"
-            favourite={competition.favourite}
-            bestWorst={competition.bestWorst}
-          />
-          <CategoryRow
-            label="Bet type"
-            favourite={market.favourite}
-            bestWorst={market.bestWorst}
-          />
-          <CategoryRow
-            label="Team"
-            favourite={team.favourite}
-            bestWorst={team.bestWorst}
-          />
-        </div>
+        <CategoryRow label="Team" favourite={team.favourite} bestWorst={team.bestWorst} />
       </div>
 
       {hasPickInsights(insights) ? <PickInsights insights={insights} /> : null}

@@ -178,7 +178,7 @@ function CategoryTable({
   const hidden = rows.length - shown.length;
   const anySmall = shown.some(isSmallPickSample);
   return (
-    <div className="rounded-xl border border-border bg-card p-4" data-testid={testId}>
+    <div className="min-w-0 rounded-xl border border-border bg-card p-4" data-testid={testId}>
       <SectionLabel>{title}</SectionLabel>
       <p className="mt-1 text-xs text-muted">
         Best average points per bet first.
@@ -189,10 +189,11 @@ function CategoryTable({
           <thead>
             <tr className="text-left text-xs text-muted">
               <th className="pb-2 font-normal">{nameHeader}</th>
-              <th className="pb-2 pl-3 text-right font-normal">Bets</th>
-              <th className="pb-2 pl-3 text-right font-normal">Avg odds</th>
-              <th className="pb-2 pl-3 text-right font-normal">Won</th>
-              <th className="pb-2 pl-3 text-right font-normal">Avg pts</th>
+              <th className="pb-2 pl-2 text-right font-normal sm:pl-3">Bets</th>
+              <th className="pb-2 pl-2 text-right font-normal sm:pl-3">Avg odds</th>
+              {/* Phones drop win rate so name, bets, odds and points fit without scrolling. */}
+              <th className="hidden pb-2 pl-3 text-right font-normal sm:table-cell">Won</th>
+              <th className="pb-2 pl-2 text-right font-normal sm:pl-3">Avg pts</th>
             </tr>
           </thead>
           <tbody>
@@ -201,16 +202,16 @@ function CategoryTable({
                 key={row.key}
                 className={`border-t border-border ${isSmallPickSample(row) ? "text-muted" : ""}`}
               >
-                <td className="max-w-[12rem] truncate py-2" title={row.label}>
+                <td className="max-w-[9rem] truncate py-2 sm:max-w-[12rem]" title={row.label}>
                   {row.label}
                 </td>
-                <td className="py-2 pl-3 text-right tabular-nums">{row.legs}</td>
-                <td className="py-2 pl-3 text-right tabular-nums">{formatOdds(row.avgOdds)}</td>
-                <td className="py-2 pl-3 text-right tabular-nums">
+                <td className="py-2 pl-2 text-right tabular-nums sm:pl-3">{row.legs}</td>
+                <td className="py-2 pl-2 text-right tabular-nums sm:pl-3">{formatOdds(row.avgOdds)}</td>
+                <td className="hidden py-2 pl-3 text-right tabular-nums sm:table-cell">
                   {row.winRate != null ? `${row.winRate}%` : "—"}
                 </td>
                 <td
-                  className={`py-2 pl-3 text-right font-medium tabular-nums ${pointsClass(row.avgPoints)}`}
+                  className={`py-2 pl-2 text-right font-medium tabular-nums sm:pl-3 ${pointsClass(row.avgPoints)}`}
                 >
                   {formatSignedPoints(row.avgPoints)}
                 </td>
