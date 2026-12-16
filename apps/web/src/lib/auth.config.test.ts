@@ -36,3 +36,12 @@ test("authorized lets verified users and public paths through", async () => {
   assert.equal(await authorize("/groups/join", null), true);
   assert.equal(await authorize("/", null), true);
 });
+
+test("authorized keeps the public leaderboards behind sign-in", async () => {
+  const res = await authorize("/leaderboards", null);
+  assert.ok(res instanceof Response);
+  assert.equal(
+    res.headers.get("location"),
+    "https://tikiacca.com/sign-in?callbackUrl=%2Fleaderboards"
+  );
+});

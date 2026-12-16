@@ -15,6 +15,7 @@ import {
   teamForLeg,
   type RoundWithLegs,
 } from "./helpers";
+import { computePickInsights, type InsightRound } from "./compute-pick-insights";
 import {
   CHART_ORIGIN_LABEL,
   formatBetAxisLabel,
@@ -103,6 +104,7 @@ export function computeUserStats(
   const userRoundEntries: UserRoundEntry[] = [];
   const allUserLegs: Leg[] = [];
   const allRounds: RoundWithLegs[] = [];
+  const allInsightRounds: InsightRound[] = [];
 
   for (const membership of memberships) {
     const performanceRounds = roundsForPerformanceStats(membership.group.rounds);
@@ -119,6 +121,11 @@ export function computeUserStats(
       userLegs.filter((l) => l.outcome !== "pending"),
       roundMap
     );
+    const insightRounds: InsightRound[] = participatedRounds.map((round) => ({
+      round,
+      groupName: membership.groupName,
+    }));
+    allInsightRounds.push(...insightRounds);
 
     groups.push({
       groupId: membership.groupId,
@@ -132,6 +139,7 @@ export function computeUserStats(
       winRate: legSummary.winRate,
       averageOdds: legSummary.averageOdds,
       ...categories,
+      insights: computePickInsights(insightRounds, userId),
     });
 
     allUserLegs.push(...userLegs.filter((l) => l.outcome !== "pending"));
@@ -213,5 +221,6 @@ export function computeUserStats(
     chart,
     groups: groups.sort((a, b) => b.netPoints - a.netPoints),
     ...overallCategories,
+    insights: computePickInsights(allInsightRounds, userId),
   };
 }

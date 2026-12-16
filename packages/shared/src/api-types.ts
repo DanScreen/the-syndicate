@@ -336,6 +336,105 @@ export type UserStatsGroupBreakdown = {
   competition: UserCategoryStats;
   market: UserCategoryStats;
   team: UserCategoryStats;
+  insights: PickInsights;
+};
+
+/** Odds band a pick falls in — see `ODDS_BANDS` in stats-display. */
+export type OddsBandKey = "under150" | "150to199" | "200to299" | "300plus";
+
+/** How picks in one odds band have done. Rates are percentages (0–100). */
+export type OddsBandInsight = {
+  key: OddsBandKey;
+  label: string;
+  /** Settled legs in the band (won, lost or void). */
+  legs: number;
+  won: number;
+  lost: number;
+  /** won / (won + lost); null when nothing decided. */
+  winRate: number | null;
+  /** Average bookmaker-implied chance (1 / odds) of the decided legs. */
+  impliedWinRate: number | null;
+  netPoints: number;
+  avgPoints: number | null;
+};
+
+export type SelectionSideKey = "home" | "away" | "draw" | "other";
+
+/** Picks split by what was backed: home team, away team, the draw, or another market. */
+export type SelectionSideInsight = {
+  key: SelectionSideKey;
+  label: string;
+  legs: number;
+  winRate: number | null;
+  netPoints: number;
+  avgPoints: number | null;
+};
+
+/** Points and hit rate for one calendar month (by kickoff, UTC). */
+export type MonthlyReturn = {
+  /** `YYYY-MM`. */
+  month: string;
+  label: string;
+  legs: number;
+  won: number;
+  lost: number;
+  winRate: number | null;
+  netPoints: number;
+};
+
+export type PickStreaks = {
+  /** Run the latest decided picks are on (voids skipped); null before any result. */
+  current: { kind: "won" | "lost"; length: number } | null;
+  longestWin: number;
+  longestLoss: number;
+};
+
+/** Actual wins against the wins the odds predicted (sum of 1 / odds). */
+export type OddsValueInsight = {
+  decidedLegs: number;
+  actualWins: number;
+  expectedWins: number;
+  /** actualWins − expectedWins: positive = beating the bookmaker. */
+  difference: number;
+};
+
+export type PickHighlight = {
+  odds: number;
+  homeTeam: string;
+  awayTeam: string;
+  marketLabel: string;
+  selectionLabel: string;
+  competition: string;
+  points: number;
+  /** ISO kickoff. */
+  kickoff: string;
+  groupName: string;
+};
+
+/** How your picks shaped the group accas you were in. */
+export type AccaContribution = {
+  /** Decided accas (won, or busted) you had a leg in. */
+  accasPlayed: number;
+  accasWon: number;
+  /** Accas where every one of your legs won or was void. */
+  yourLegsLanded: number;
+  /** Lost accas where one of your legs lost. */
+  yourLegLost: number;
+  /** Lost accas where yours were the only losing legs. */
+  onlyYourLegLost: number;
+};
+
+/** Insight into pick choices and returns, for Performance. */
+export type PickInsights = {
+  oddsBands: OddsBandInsight[];
+  sides: SelectionSideInsight[];
+  /** Oldest first. */
+  months: MonthlyReturn[];
+  streaks: PickStreaks;
+  value: OddsValueInsight | null;
+  /** Up to three biggest winning picks by points. */
+  topWins: PickHighlight[];
+  acca: AccaContribution;
 };
 
 export type UserStatsChartPoint = {
@@ -360,6 +459,7 @@ export type UserStatsResponse = {
   competition: UserCategoryStats;
   market: UserCategoryStats;
   team: UserCategoryStats;
+  insights: PickInsights;
 };
 
 export type LegHighlight = {
@@ -411,3 +511,66 @@ export type BlockedMember = {
 export type BlockedMembersResponse = {
   blocks: BlockedMember[];
 };
+
+export type LeaderboardPeriod = "season" | "month" | "all";
+
+export type PublicPlayerLeaderboardRow = {
+  rank: number;
+  /** Null when the player is hidden from public leaderboards (except your own row). */
+  userId: string | null;
+  name: string;
+  avatarUrl: string | null;
+  points: number;
+  legsWon: number;
+  legsLost: number;
+  legs: number;
+  winRate: number | null;
+  isMe: boolean;
+  /** False when the player opted out: shown as "Player #N". */
+  visible: boolean;
+};
+
+export type PublicGroupLeaderboardRow = {
+  rank: number;
+  groupId: string;
+  name: string;
+  ownerFirstName: string;
+  memberCount: number;
+  points: number;
+  accasPlayed: number;
+  accasWon: number;
+  winRate: number | null;
+  isMine: boolean;
+};
+
+/** Your standing on the boards; null rank while under the minimum. */
+export type LeaderboardMe = {
+  playerRank: number | null;
+  playerPoints: number;
+  playerLegs: number;
+  /** Settled legs still needed to qualify for the player board. */
+  legsNeeded: number;
+  showOnLeaderboards: boolean;
+};
+
+/** `GET /api/leaderboards?period=season|month|all`. */
+export type LeaderboardsResponse = {
+  period: LeaderboardPeriod;
+  /** e.g. "2026–27 Season", "December 2026", "All time". */
+  periodLabel: string;
+  /** ISO window start (null for all time). */
+  from: string | null;
+  /** ISO window end (exclusive; null for open-ended). */
+  to: string | null;
+  minPlayerLegs: number;
+  minGroupAccas: number;
+  totalPlayers: number;
+  totalGroups: number;
+  players: PublicPlayerLeaderboardRow[];
+  groups: PublicGroupLeaderboardRow[];
+  me: LeaderboardMe;
+  generatedAt: string;
+};
+
+/** `PATCH /api/user`. */
+export type UpdateUserResponse = { showOnLeaderboards: boolean };

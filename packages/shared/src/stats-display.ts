@@ -1,4 +1,14 @@
-import type { UserStatsChartPoint, UserStatsResponse } from "./api-types";
+import type {
+  AccaContribution,
+  MonthlyReturn,
+  OddsBandKey,
+  OddsValueInsight,
+  PickInsights,
+  PickStreaks,
+  SelectionSideKey,
+  UserStatsChartPoint,
+  UserStatsResponse,
+} from "./api-types";
 
 /** X-axis label for the zero point every performance chart starts from. */
 export const CHART_ORIGIN_LABEL = "Start";
@@ -75,6 +85,7 @@ export function filterUserStatsByGroup(
     competition: group.competition,
     market: group.market,
     team: group.team,
+    insights: group.insights,
   };
 }
 
@@ -93,4 +104,115 @@ export function buildShareText(
   }
   lines.push("https://www.tikiacca.com");
   return lines.join("\n");
+}
+
+/** Odds bands for the "Picks by odds" insight; `max` is exclusive. */
+export const ODDS_BANDS: readonly {
+  key: OddsBandKey;
+  label: string;
+  min: number;
+  max: number;
+}[] = [
+  { key: "under150", label: "Under 1.50", min: 0, max: 1.5 },
+  { key: "150to199", label: "1.50–1.99", min: 1.5, max: 2 },
+  { key: "200to299", label: "2.00–2.99", min: 2, max: 3 },
+  { key: "300plus", label: "3.00+", min: 3, max: Number.POSITIVE_INFINITY },
+];
+
+export function oddsBandFor(odds: number): OddsBandKey {
+  const band = ODDS_BANDS.find((b) => odds >= b.min && odds < b.max);
+  return band?.key ?? "300plus";
+}
+
+export const SELECTION_SIDE_LABELS: Record<SelectionSideKey, string> = {
+  home: "Home team",
+  away: "Away team",
+  draw: "The draw",
+  other: "Other markets",
+};
+
+/** "Dec 2026" for a `YYYY-MM` month key. */
+export function formatMonthLabel(month: string): string {
+  const [year, mon] = month.split("-").map(Number);
+  return new Date(Date.UTC(year!, (mon ?? 1) - 1, 1)).toLocaleDateString("en-GB", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Signed points with two decimals ("+1.25", "-0.50", "0.00"). */
+export function formatSignedPoints(points: number): string {
+  if (Math.abs(points) < 0.005) return "0.00";
+  return `${points > 0 ? "+" : ""}${points.toFixed(2)}`;
+}
+
+/** Plain-English verdict on actual wins against the odds. */
+export function describeOddsValue(value: OddsValueInsight): string {
+  const actual = value.actualWins;
+  const expected = value.expectedWins.toFixed(1);
+  const picks = actual === 1 ? "pick" : "picks";
+  if (Math.abs(value.difference) < 0.5) {
+    return `${actual} ${picks} landed; the odds expected ${expected}. Right on the bookies' numbers.`;
+  }
+  if (value.difference > 0) {
+    return `${actual} ${picks} landed; the odds expected ${expected}. You're beating the bookies by ${value.difference.toFixed(1)}.`;
+  }
+  return `${actual} ${picks} landed; the odds expected ${expected}. ${Math.abs(value.difference).toFixed(1)} short of the bookies' numbers.`;
+}
+
+/** Tile headline for You vs the odds: "+1.4 wins" / "−0.8 wins". */
+export function formatOddsValueHeadline(value: OddsValueInsight): string {
+  const sign = value.difference > 0 ? "+" : value.difference < 0 ? "−" : "";
+  return `${sign}${Math.abs(value.difference).toFixed(1)} wins`;
+}
+
+/** "Best run: 4 won · Worst: 3 lost" under the Form tile. */
+export function describeStreakRecord(streaks: PickStreaks): string {
+  return `Best run: ${streaks.longestWin} won · Worst: ${streaks.longestLoss} lost`;
+}
+
+/** Acca contribution tile: headline and detail line. */
+export function describeAccaContribution(acca: AccaContribution): {
+  headline: string;
+  detail: string;
+} {
+  const played = acca.accasPlayed;
+  const accas = played === 1 ? "acca" : "accas";
+  const lostAlone =
+    acca.onlyYourLegLost > 0 ? ` ${acca.onlyYourLegLost} lost on your leg alone.` : "";
+  return {
+    headline: `${acca.yourLegsLanded} of ${played} landed`,
+    detail: `Your legs came in on ${acca.yourLegsLanded} of ${played} ${accas}, and ${acca.accasWon} of the ${played} won outright.${lostAlone}`,
+  };
+}
+
+/** "3 wins in a row" / "2 losses in a row", or null before any result. */
+export function describeCurrentStreak(streaks: PickStreaks): string | null {
+  const current = streaks.current;
+  if (!current) return null;
+  if (current.kind === "won") {
+    return current.length === 1 ? "Won your last pick" : `${current.length} wins in a row`;
+  }
+  return current.length === 1 ? "Lost your last pick" : `${current.length} losses in a row`;
+}
+
+/** The odds band with the best average points (min 3 legs), for a headline tip. */
+export function bestOddsBand(insights: PickInsights, minLegs = 3) {
+  const eligible = insights.oddsBands.filter(
+    (b) => b.legs >= minLegs && b.avgPoints != null
+  );
+  if (eligible.length < 2) return null;
+  return [...eligible].sort((a, b) => (b.avgPoints ?? 0) - (a.avgPoints ?? 0))[0]!;
+}
+
+/** Most recent `count` months, oldest first, for compact charts. */
+export function recentMonths(months: MonthlyReturn[], count = 6): MonthlyReturn[] {
+  return months.slice(-count);
+}
+
+/** True when there is enough settled history to show the insights section. */
+export function hasPickInsights(insights: PickInsights | undefined): insights is PickInsights {
+  if (!insights) return false;
+  return insights.oddsBands.some((b) => b.legs > 0);
 }

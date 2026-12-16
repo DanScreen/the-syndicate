@@ -65,6 +65,27 @@ export const copy = {
       `${name}'s messages are now hidden. You can unblock them from Account.`,
     blockFailed: "Couldn't block that member.",
   },
+  leaderboards: {
+    title: "Leaderboards",
+    subtitle: "Every player and group on Tiki Acca, ranked by points.",
+    playersTab: "Players",
+    groupsTab: "Groups",
+    loading: "Loading leaderboards…",
+    loadFailed: "Couldn't load the leaderboards.",
+    emptyPlayers: "No one has qualified for this board yet.",
+    emptyGroups: "No group has qualified for this board yet.",
+    playerRule: (legs: number) =>
+      `Points from settled picks across all your groups. ${legs}+ settled picks to qualify.`,
+    groupRule: (accas: number) =>
+      `Group acca points. Groups of 2+ members with ${accas}+ settled accas qualify.`,
+    hiddenNote: "Players who hide their name show as “Player #N”.",
+    yourGroup: "Your group",
+    you: "You",
+    visibilityTitle: "Show me on public leaderboards",
+    visibilityBody:
+      "When off, you still rank but your name and photo show as “Player #N” to everyone else.",
+    visibilityFailed: "Couldn't update your leaderboard setting.",
+  },
   blockedMembers: {
     title: "Blocked members",
     empty: "You haven't blocked anyone.",

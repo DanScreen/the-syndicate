@@ -2,7 +2,7 @@ import { ApiError, api } from "@/api/client";
 import { useApiFetcher } from "@/api/use-api-fetcher";
 import { useAuth } from "@/auth/AuthProvider";
 import { Avatar } from "@/components/avatar";
-import { useBlockedMembers } from "@tiki-acca/client";
+import { useBlockedMembers, useLeaderboardVisibility } from "@tiki-acca/client";
 import { Button, Card, ErrorText, Field, Title } from "@/components/ui";
 import { colors, WEB_URL } from "@/config";
 import { copy } from "@tiki-acca/shared";
@@ -60,6 +60,7 @@ export default function AccountScreen() {
   const [pushEnabled, setPushEnabled] = useState<boolean | null>(null);
   const fetcher = useApiFetcher();
   const { blocked, error: blockedError, unblock } = useBlockedMembers(fetcher);
+  const leaderboardVisibility = useLeaderboardVisibility(fetcher);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -360,6 +361,21 @@ export default function AccountScreen() {
           {error ? <ErrorText message={error} /> : null}
         </View>
       ) : null}
+
+      <Text style={styles.sectionHeading}>{copy.leaderboards.title}</Text>
+      <View style={styles.row}>
+        <View style={styles.rowText}>
+          <Text style={styles.rowLabel}>{copy.leaderboards.visibilityTitle}</Text>
+          <Text style={styles.hint}>{copy.leaderboards.visibilityBody}</Text>
+        </View>
+        <Switch
+          value={leaderboardVisibility.visible ?? true}
+          disabled={leaderboardVisibility.visible === null || leaderboardVisibility.saving}
+          onValueChange={(v) => void leaderboardVisibility.update(v)}
+          trackColor={{ true: colors.accent, false: colors.border }}
+        />
+      </View>
+      <ErrorText message={leaderboardVisibility.error} />
 
       {blocked.length > 0 ? (
         <Card>

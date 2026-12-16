@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Backlog — ship with/after 2026–27 season enablement ([season-readiness.md](./season-readiness.md)) |
+| **Status** | Phase 1 shipped 16 Dec 2026 (public leaderboards, code-defined seasons, visibility toggle; web + mobile). Phases 2–3 backlog |
 | **Depends on** | Stats helpers (shipped), admin leaderboards (shipped), points scoring (shipped) |
 | **As-built reference** | [../CURRENT_STATE.md](../CURRENT_STATE.md) — Admin & analytics, Stats |
 
@@ -24,6 +24,8 @@ Public platform leaderboards are already backlogged ("open to all users when rea
 ---
 
 ## Data model (proposed)
+
+> **As built (Phase 1):** no `Season` model yet. Seasons are a code-defined list (`SEASONS` in `packages/shared/src/leaderboard-periods.ts`) — see decisions below. The model and `/admin/seasons` stay the plan if windows need editing without a deploy.
 
 ```prisma
 model Season {
@@ -69,10 +71,12 @@ Computed per group at month end (extend an existing cron — e.g. first `sync-ma
 ## Build phases
 
 ### Phase 1 — seasons + public leaderboards
-- [ ] `Season` model + admin CRUD; seed "World Cup 2026" (retroactive) + "2026–27 Season"
-- [ ] Season-windowed leaderboard compute (on-read from settled rounds)
-- [ ] `/leaderboards` page + dashboard rank teaser + nav entry
-- [ ] Leaderboard visibility toggle on `/account`
+- [x] Season windows: "World Cup 2026" (retroactive), "2026–27 Season", "2027–28 Season" — **code-defined** (`SEASONS`), not a `Season` model + admin CRUD (see decisions)
+- [x] Season-windowed leaderboard compute (on-read, `apps/web/src/lib/leaderboards/compute-public-leaderboards.ts`, 60 s in-memory cache) + `GET /api/leaderboards?period=season|month|all`
+- [x] `/leaderboards` page + nav entry (header nav + bottom tab bar; app Leaderboards tab) — your standing ("2026–27 Season — You're #12 of 84 players") sits at the top of the page
+- [ ] Dashboard rank teaser linking to `/leaderboards`
+- [x] Leaderboard visibility toggle on `/account` (web + app) — `User.showOnLeaderboards`
+- [x] "This month" period alongside Season / All time
 
 ### Phase 2 — season filters + awards
 - [ ] Season filter on `/performance` and group Performance tabs
@@ -88,7 +92,12 @@ Computed per group at month end (extend an existing cron — e.g. first `sync-ma
 |----------|----------------|
 | Season boundaries per competition? | No — one platform-wide window; overlapping cups count toward the season they settle in |
 | Minimum activity to rank? | Yes — ≥5 settled legs to appear on player board (avoids 1-bet flukes topping it) |
-| Mobile parity? | Yes, same release — leaderboards are a core member surface |
+| Mobile parity? | Yes, same release — leaderboards are a core member surface. **Shipped** together (Dec 2026) |
+| `Season` model or code list? | **Decided (Dec 2026): code list** (`SEASONS`). Windows change once a year; a deploy is fine. Revisit with admin CRUD if that becomes painful |
+| Minimums (as built) | Players: 5 decided legs (3 on the month board). Groups: 2+ members and 3 decided accas (2 on the month board) |
+| Do solo-group legs count? | **Yes** on the player board (same as Performance); solo groups never reach the group board (2-member minimum) |
+| Which rounds count? | Settled rounds plus locked rounds with resolved legs, windowed by `settledAt` (else `lockedAt`) — the same set as Performance, so boards move during a matchday |
+| Opted-out players | Still ranked, shown to others as "Player #N" (N = their rank) with no picture; they see their own name |
 
 ## Related docs
 

@@ -1,4 +1,5 @@
 import { DeleteAccount } from "@/components/delete-account";
+import { LeaderboardVisibility } from "@/components/leaderboard-visibility";
 import { AppHeader } from "@/components/layout/header";
 import { ProfilePictureForm } from "@/components/profile-picture-form";
 import { NotificationSettings } from "@/components/notification-settings";
@@ -70,6 +71,8 @@ export default async function AccountPage() {
             <NotificationSettings />
           </div>
         </section>
+
+        <LeaderboardVisibility />
 
         <BlockedMembers />
         <section className="mt-10 border-t border-border pt-8">

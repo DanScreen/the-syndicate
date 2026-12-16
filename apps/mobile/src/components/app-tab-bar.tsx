@@ -4,10 +4,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Polyline } from "react-native-svg";
 
-type TabIconName = "team" | "performance" | "account";
+type TabIconName = "team" | "performance" | "leaderboards" | "account";
 
 const PRIMARY_TABS: {
-  href: "/(main)/home" | "/(main)/performance" | "/(main)/account";
+  href: "/(main)/home" | "/(main)/performance" | "/(main)/leaderboards" | "/(main)/account";
   match: (pathname: string) => boolean;
   label: string;
   icon: TabIconName;
@@ -29,6 +29,12 @@ const PRIMARY_TABS: {
     icon: "performance",
     match: (pathname) =>
       pathname.includes("/performance") && !pathname.includes("/groups"),
+  },
+  {
+    href: "/(main)/leaderboards",
+    label: "Leaderboards",
+    icon: "leaderboards",
+    match: (pathname) => pathname.includes("/leaderboards"),
   },
   {
     href: "/(main)/account",
@@ -73,6 +79,21 @@ function TabIcon({ name, active }: { name: TabIconName; active: boolean }) {
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
+        />
+      </Svg>
+    );
+  }
+
+  if (name === "leaderboards") {
+    // Trophy — same path as the web tab bar.
+    return (
+      <Svg width={23} height={23} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </Svg>
     );

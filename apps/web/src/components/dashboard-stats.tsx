@@ -1,11 +1,13 @@
 "use client";
 
+import { PickInsights } from "@/components/pick-insights";
 import { ShareCard } from "@/components/share-card";
 import { StakeProfit } from "@/components/stake-profit";
 import {
   BRAND_COLORS,
   filterUserStatsByGroup,
   formatLegPoints,
+  hasPickInsights,
   type UserCategoryStats,
   type UserStatsChartPoint,
   type UserStatsResponse,
@@ -151,7 +153,7 @@ export function DashboardStats({ userName }: { userName: string }) {
     );
   }
 
-  const { summary, chart, groups, competition, market, team } = filtered;
+  const { summary, chart, groups, competition, market, team, insights } = filtered;
   const viewingAll = selectedGroupId === "all";
   const shareTitle = selectedGroup
     ? `${selectedGroup.groupName} stats`
@@ -237,6 +239,8 @@ export function DashboardStats({ userName }: { userName: string }) {
           />
         </div>
       </div>
+
+      {hasPickInsights(insights) ? <PickInsights insights={insights} /> : null}
 
       {chart.length > 1 ? (
         <div className="rounded-xl border border-border bg-card p-4">

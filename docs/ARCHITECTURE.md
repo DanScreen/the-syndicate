@@ -90,9 +90,14 @@ Members edit their own leg via `PATCH /api/legs/[id]` while the round is `open` 
 → `packages/shared/src/scoring.ts` · [specs/platform-admin.md](./specs/platform-admin.md)
 
 ### Stats
-Computed on read from settled rounds. Group + member + **cross-group user** APIs; Recharts on group Leaderboard (stats section) and `/performance` page. Share cards for copy/Web Share.
+Computed on read from settled rounds. Group + member + **cross-group user** APIs; Recharts on group Leaderboard (stats section) and `/performance` page. Share cards for copy/Web Share. Cross-group stats include **pick insights** (odds bands, sides, months, streaks, odds value, acca contribution) built per group so the Performance filter can narrow them.
 
 → `apps/web/src/lib/stats/`
+
+### Public leaderboards
+Platform-wide player and group standings, computed on read from the same rounds as Performance and cached in memory for 60 s per period. Season windows are code-defined (`SEASONS` in `packages/shared`), not a table. `User.showOnLeaderboards` anonymises a player as "Player #N" for everyone but themselves.
+
+→ `apps/web/src/lib/leaderboards/` · [spec](./specs/seasons-and-public-leaderboards.md)
 
 ### Group chat
 Each group has one permanent polling thread in a dedicated web/mobile Chat tab. `RoundMessage.groupId` owns every message; nullable `roundId` preserves **Bet #N** context for lifecycle system events while user messages remain group-wide. Existing round messages were backfilled by `20260718200000_group_scoped_chat`. Lifecycle messages are persisted at event time and gated by the lock/settlement atomic claims. Reactions attach to messages; pick rows mirror the latest announcement selected by `legId`. `GroupMember.lastReadMessageAt` drives Chat-tab and group-card unread badges. Chat push is push-only, sender-suppressed, foreground-suppressed from active polling, limited to one delivery per user/group ten-minute bucket, and deep-links to Chat.
@@ -100,7 +105,7 @@ Each group has one permanent polling thread in a dedicated web/mobile Chat tab. 
 → `apps/web/src/lib/chat/` · `apps/web/src/components/group/chat.tsx` · `apps/mobile/src/components/group-chat.tsx` · [spec](./specs/group-chat.md)
 
 ### Web UI layout
-- **Header:** Logo + “Social Group Betting” tagline; `AppNav` — Home → About → Groups → Performance → Admin (admins) → Blog (rightmost); greeting **Hi, {name}** → `/account`; logo + Home → `/`
+- **Header:** Logo + “Social Group Betting” tagline; `AppNav` — Home → About → Groups → Performance → Leaderboards → Admin (admins) → Blog (rightmost); greeting **Hi, {name}** → `/account`; logo + Home → `/`
 - **Marketing chrome:** `SessionAwareMarketingHeader` (`useSession`) so force-static `/blog` still shows signed-in `AppHeader`
 - **Group shell:** `groups/[id]/layout.tsx` + `GroupDataProvider` — shared fetch for sub-pages; polls every 60s while any acca is locked
 - **Group tabs:** Bet (`/groups/[id]`, with paged settled-bet history), Leaderboard, Chat, Invite, Settings (owner). The mobile app shows Bet / Leaderboard / Chat as tabs and reaches Invite and Settings from its group header
