@@ -88,14 +88,44 @@ export function minGroupAccasFor(period: LeaderboardPeriod): number {
   return period === "month" ? 2 : 3;
 }
 
+/** Period the Leaderboards page opens on (and the API's default). */
+export const DEFAULT_LEADERBOARD_PERIOD: LeaderboardPeriod = "all";
+
 export const LEADERBOARD_PERIOD_OPTIONS: readonly {
   value: LeaderboardPeriod;
   label: string;
 }[] = [
-  { value: "season", label: "Season" },
-  { value: "month", label: "This month" },
   { value: "all", label: "All time" },
+  { value: "season", label: "This season" },
+  { value: "month", label: "This month" },
 ];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function formatWindowDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * When the season board's window starts and ends, e.g. "Runs 20 July 2026 –
+ * 30 June 2027". `to` is exclusive, so the last day shown is the day before.
+ * Null for other periods: the month and all-time labels already say it.
+ */
+export function describeSeasonDates(window: {
+  period: LeaderboardPeriod;
+  from: string | Date | null;
+  to: string | Date | null;
+}): string | null {
+  if (window.period !== "season" || !window.from || !window.to) return null;
+  const from = new Date(window.from);
+  const lastDay = new Date(new Date(window.to).getTime() - DAY_MS);
+  return `Runs ${formatWindowDate(from)} – ${formatWindowDate(lastDay)}`;
+}
 
 /** Name shown for a player who has turned off "Show me on public leaderboards". */
 export function anonymousPlayerName(rank: number): string {

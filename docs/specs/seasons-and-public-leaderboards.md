@@ -17,7 +17,7 @@ Public platform leaderboards are already backlogged ("open to all users when rea
 1. **Season windows** — platform-defined date ranges ("World Cup 2026", "2026–27 Season") that scope leaderboards and stats filters.
 2. **Public leaderboards** — groups + players ranked by points within the active season, visible to all signed-in users.
 3. **Monthly group awards** — automatic per-group superlatives (top points, worst luck) at month end.
-4. **All-time stays** — season boards are the default; all-time remains as a filter.
+4. **All-time stays** — ~~season boards are the default~~ **all time is the default** (decided Dec 2026, see open questions); the season and month boards are filters.
 
 **Non-goals (v1):** prizes, promotion/relegation divisions, public (signed-out) leaderboard pages, per-competition leaderboards.
 
@@ -46,7 +46,7 @@ Admin CRUD for seasons: `/admin/seasons` (create/edit windows). Rounds don't ref
 
 | Surface | Content |
 |---------|---------|
-| `/leaderboards` (new, session-protected) | Tabs: **Players** / **Groups**; season selector (default: active season); rank, name, points, W/L, legs |
+| `/leaderboards` (new, session-protected) | Tabs: **Players** / **Groups**; period selector (default: all time, then this season — with its start and end dates — then this month); rank, name, points, W/L, legs |
 | `/dashboard` | "Your rank this season: #12 of 84" teaser linking to `/leaderboards` |
 
 Reuses `compute-platform-leaderboards.ts` logic with a season window parameter — but computed from settled rounds (not the all-time denormalized `User.totalPoints` columns, which stay admin/all-time only).
@@ -76,7 +76,7 @@ Computed per group at month end (extend an existing cron — e.g. first `sync-ma
 - [x] `/leaderboards` page + nav entry (header nav + bottom tab bar; app Leaderboards tab) — your standing ("2026–27 Season — You're #12 of 84 players") sits at the top of the page
 - [ ] Dashboard rank teaser linking to `/leaderboards`
 - [x] Leaderboard visibility toggle on `/account` (web + app) — `User.showOnLeaderboards`
-- [x] "This month" period alongside Season / All time
+- [x] "This month" period alongside All time / This season (all time is the default since Dec 2026; the season board shows its dates)
 
 ### Phase 2 — season filters + awards
 - [ ] Season filter on `/performance` and group Performance tabs
@@ -97,6 +97,7 @@ Computed per group at month end (extend an existing cron — e.g. first `sync-ma
 | Minimums (as built) | Players: 5 decided legs (3 on the month board). Groups: 2+ members and 3 decided accas (2 on the month board) |
 | Do solo-group legs count? | **Yes** on the player board (same as Performance); solo groups never reach the group board (2-member minimum) |
 | Which rounds count? | Settled rounds plus locked rounds with resolved legs, windowed by `settledAt` (else `lockedAt`) — the same set as Performance, so boards move during a matchday |
+| Default period? | **Decided (Dec 2026): All time**, then This season, then This month. The season board shows its dates ("Runs 20 July 2026 – 30 June 2027", `describeSeasonDates`) so it's clear what it covers |
 | Opted-out players | Still ranked, shown to others as "Player #N" (N = their rank) with no picture; they see their own name |
 
 ## Related docs

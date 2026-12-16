@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { leaderboardPeriodSchema } from "./schemas";
 import {
   anonymousPlayerName,
   currentSeason,
+  DEFAULT_LEADERBOARD_PERIOD,
   describeLeaderboardStanding,
+  describeSeasonDates,
+  LEADERBOARD_PERIOD_OPTIONS,
   leaderboardWindow,
   minGroupAccasFor,
   minPlayerLegsFor,
@@ -60,5 +64,33 @@ describe("leaderboard copy", () => {
       describeLeaderboardStanding({ playerRank: null, legsNeeded: 1 }, 40),
       "1 more settled pick to make this board"
     );
+  });
+});
+
+describe("leaderboard period defaults", () => {
+  it("opens on all time, then this season, then this month", () => {
+    assert.equal(DEFAULT_LEADERBOARD_PERIOD, "all");
+    assert.deepEqual(
+      LEADERBOARD_PERIOD_OPTIONS.map((o) => o.value),
+      ["all", "season", "month"]
+    );
+    assert.equal(leaderboardPeriodSchema.parse(undefined), DEFAULT_LEADERBOARD_PERIOD);
+  });
+});
+
+describe("describeSeasonDates", () => {
+  it("gives the season's first and last day (end is exclusive)", () => {
+    const w = leaderboardWindow("season", new Date("2026-12-16T12:00:00Z"));
+    assert.equal(describeSeasonDates(w), "Runs 20 July 2026 – 30 June 2027");
+    assert.equal(
+      describeSeasonDates({ period: "season", from: w.from!.toISOString(), to: w.to!.toISOString() }),
+      "Runs 20 July 2026 – 30 June 2027"
+    );
+  });
+
+  it("is null for month and all time", () => {
+    const now = new Date("2026-12-16T12:00:00Z");
+    assert.equal(describeSeasonDates(leaderboardWindow("month", now)), null);
+    assert.equal(describeSeasonDates(leaderboardWindow("all", now)), null);
   });
 });

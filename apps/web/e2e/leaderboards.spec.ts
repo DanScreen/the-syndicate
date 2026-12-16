@@ -59,7 +59,9 @@ test("players and groups appear on the global leaderboards, and players can hide
 
   const page = await signedInPage(browser, owner, "/leaderboards");
   await expect(page.getByRole("heading", { level: 1, name: "Leaderboards" })).toBeVisible();
-  await expect(page.getByTestId("leaderboard-period")).toHaveText(/Season/);
+  // All time is the default; the season board says when it runs.
+  await expect(page.getByTestId("leaderboard-period")).toHaveText("All time");
+  await expect(page.getByTestId("leaderboard-season-dates")).toHaveCount(0);
   await expect(page.getByTestId("leaderboard-standing")).toContainText(/You're #\d+ of \d+ players/);
 
   const players = page.getByTestId("leaderboard-player-row");
@@ -76,8 +78,11 @@ test("players and groups appear on the global leaderboards, and players can hide
   await expect(mine).toContainText("Your group");
   await expect(mine).toContainText("0/5 accas landed");
 
-  await page.getByRole("radio", { name: "All time" }).click();
-  await expect(page.getByTestId("leaderboard-period")).toHaveText("All time");
+  await page.getByRole("radio", { name: "This season" }).click();
+  await expect(page.getByTestId("leaderboard-period")).toHaveText(/Season/);
+  await expect(page.getByTestId("leaderboard-season-dates")).toHaveText(/^Runs \d+ \w+ \d{4} – \d+ \w+ \d{4}$/);
+  await page.getByRole("radio", { name: "Players" }).click();
+  await expect(players.filter({ hasText: owner.name })).toContainText("7.5");
 
   // Performance gets the pick insights panel.
   await page.goto("/performance");

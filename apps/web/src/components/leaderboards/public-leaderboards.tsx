@@ -7,6 +7,8 @@ import { useLeaderboards } from "@tiki-acca/client";
 import {
   copy,
   describeLeaderboardStanding,
+  DEFAULT_LEADERBOARD_PERIOD,
+  describeSeasonDates,
   LEADERBOARD_PERIOD_OPTIONS,
   type LeaderboardPeriod,
   type PublicGroupLeaderboardRow,
@@ -133,7 +135,7 @@ function GroupRow({ row }: { row: PublicGroupLeaderboardRow }) {
 
 /** Global player and group boards with a period switch — `/leaderboards`. */
 export function PublicLeaderboards() {
-  const [period, setPeriod] = useState<LeaderboardPeriod>("season");
+  const [period, setPeriod] = useState<LeaderboardPeriod>(DEFAULT_LEADERBOARD_PERIOD);
   const [board, setBoard] = useState<Board>("players");
   const { data, loading, error } = useLeaderboards(apiFetcher, period);
 
@@ -162,6 +164,11 @@ export function PublicLeaderboards() {
           <p className="text-sm font-semibold text-foreground" data-testid="leaderboard-period">
             {data.periodLabel}
           </p>
+          {describeSeasonDates(data) ? (
+            <p className="mt-0.5 text-xs text-muted" data-testid="leaderboard-season-dates">
+              {describeSeasonDates(data)}
+            </p>
+          ) : null}
           <p className="mt-0.5 text-sm text-muted" data-testid="leaderboard-standing">
             {describeLeaderboardStanding(data.me, data.totalPlayers)}
           </p>
