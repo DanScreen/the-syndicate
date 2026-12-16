@@ -204,7 +204,7 @@ Checklist for implementation. Web route → API → mobile screen.
 
 ### Phase 3 — Stats and navigation
 
-- [x] Persistent member navigation: bottom tabs for Groups / Performance / Account; compact logo-only top header
+- [x] Persistent member navigation: bottom tabs for Groups / Performance / Leaderboards / Account (Leaderboards added Dec 2026); compact logo-only top header
 - [x] Group tabs: Bet / Leaderboard / Chat (`group-nav.tsx`, nested routes; Performance merged into Leaderboard); Invite and owner Settings open from the compact group header
 - [x] Cross-group performance screen (`GET /api/user/stats` → `(main)/performance.tsx`)
 - [x] Round / bet history (`RoundHistory` on the Bet tab, paged by `useGroupHistory`; History tab removed September 2026)

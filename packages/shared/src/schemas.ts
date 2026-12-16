@@ -218,6 +218,16 @@ export const notificationPreferencesSchema = z.object({
   pushChat: z.boolean().optional(),
 });
 
+/** `PATCH /api/user` — account settings changed from Account. */
+export const updateUserSettingsSchema = z.object({
+  showOnLeaderboards: z.boolean(),
+});
+
+export const leaderboardPeriodSchema = z
+  .enum(["season", "month", "all"])
+  .default("season");
+
+export type UpdateUserSettingsInput = z.infer<typeof updateUserSettingsSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;

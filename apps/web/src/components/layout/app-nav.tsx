@@ -32,6 +32,7 @@ export function useAppNavItems(): AppNavItem[] {
     pathname === "/groups/join" ||
     pathname.startsWith("/groups/");
   const performanceActive = pathname === "/performance";
+  const leaderboardsActive = pathname === "/leaderboards";
   const adminActive = pathname.startsWith("/admin");
 
   const items: AppNavItem[] = [
@@ -39,6 +40,7 @@ export function useAppNavItems(): AppNavItem[] {
     { href: "/about", label: "About", active: aboutActive },
     { href: "/dashboard", label: "Groups", active: groupsActive },
     { href: "/performance", label: "Performance", active: performanceActive },
+    { href: "/leaderboards", label: "Leaderboards", active: leaderboardsActive },
   ];
 
   if (isAdmin) {

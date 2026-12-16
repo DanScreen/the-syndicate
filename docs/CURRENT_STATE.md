@@ -1,6 +1,6 @@
 # Current state (as-built)
 
-Last updated 1 December 2026 (sign-up asks users to tick **"I confirm I'm 18 or over"** instead of entering a date of birth, after App Review rejected 1.0 (7) under Guideline 5.1.1(v); app 1.1.2 — see [APP_STORE_READINESS.md](./APP_STORE_READINESS.md#rejection--29-oct-2026-date-of-birth-511v)). Previously 10 November 2026 (UI refresh: mobile member avatars, betslip leg rows, state-driven home cards, ranked leaderboard, chat bubbles and a compact group header with three tabs; rebuilt marketing homepage with an animated acca demo — see [UI refresh](#ui-refresh-november-2026)). Previously 23 October 2026 (security dependency upgrades, see [Known limitations](#known-limitations) item 15). Previously 9 October 2026 (leg-picker selection rows show **best odds large on the right** on web and mobile). Previously 25 September 2026 (group invite code + link moved out of the group header into a dedicated **Invite** tab on web and mobile; group tabs now fit on a phone screen without scrolling; History tab removed — settled bets load on the Bet tab 3 at a time with **Show more**). Previously 24 September 2026 (Playwright end-to-end suite + CI job; fixes it found: a new group's first acca now opens solo, signed-out visits to protected pages redirect to sign-in again, middleware no longer re-sends stale session cookies). Previously 23 September 2026 (email verification: stricter sign-up email checks + confirm-your-email gate on web and mobile; unconfirmed addresses get no notification emails; admin `/admin/unverified` + stale-account cleanup). Previously 19 September 2026 (FT score stability + auto-reconcile for disallowed goals / VAR; group tabs: Bet / Leaderboard / History / Chat). **This file is the source of truth for agents — update when you ship. Do not rely on chat history.**
+Last updated 16 December 2026 (**public leaderboards** at `/leaderboards` — players and groups ranked by points for the season, this month or all time, visible to every signed-in user, with a "Show me on public leaderboards" toggle on Account; **pick insights** on Performance — hit rate by odds band, home/draw/away, every competition and bet type ranked by average points (with bets, average odds and win rate), monthly returns, streaks, odds value and acca contribution; web + mobile — see [Public leaderboards](#public-leaderboards) and [Stats](#stats)). Previously 1 December 2026 (sign-up asks users to tick **"I confirm I'm 18 or over"** instead of entering a date of birth, after App Review rejected 1.0 (7) under Guideline 5.1.1(v); app 1.1.2 — see [APP_STORE_READINESS.md](./APP_STORE_READINESS.md#rejection--29-oct-2026-date-of-birth-511v)). Previously 10 November 2026 (UI refresh: mobile member avatars, betslip leg rows, state-driven home cards, ranked leaderboard, chat bubbles and a compact group header with three tabs; rebuilt marketing homepage with an animated acca demo — see [UI refresh](#ui-refresh-november-2026)). Previously 23 October 2026 (security dependency upgrades, see [Known limitations](#known-limitations) item 15). Previously 9 October 2026 (leg-picker selection rows show **best odds large on the right** on web and mobile). Previously 25 September 2026 (group invite code + link moved out of the group header into a dedicated **Invite** tab on web and mobile; group tabs now fit on a phone screen without scrolling; History tab removed — settled bets load on the Bet tab 3 at a time with **Show more**). Previously 24 September 2026 (Playwright end-to-end suite + CI job; fixes it found: a new group's first acca now opens solo, signed-out visits to protected pages redirect to sign-in again, middleware no longer re-sends stale session cookies). Previously 23 September 2026 (email verification: stricter sign-up email checks + confirm-your-email gate on web and mobile; unconfirmed addresses get no notification emails; admin `/admin/unverified` + stale-account cleanup). Previously 19 September 2026 (FT score stability + auto-reconcile for disallowed goals / VAR; group tabs: Bet / Leaderboard / History / Chat). **This file is the source of truth for agents — update when you ship. Do not rely on chat history.**
 
 Production: **https://www.tikiacca.com** (apex → 301 to www via Cloudflare).
 
@@ -44,6 +44,7 @@ Omit `ODDS_API_KEY` for mock fixtures. Add `FOOTBALL_DATA_API_KEY` and/or `API_F
     - `group-access`: join by code, bad code, non-members bounced.
     - `chat`: post, profanity blocked.
     - `api-guards`: 401 and 403 on member, admin and cron routes.
+    - `leaderboards`: a member hides their name from Account, the owner sees them as "Player #N" on `/leaderboards`, the Groups tab marks your group, and `/performance` shows pick insights including the competition and bet type tables.
   - **Writing specs:** each spec creates its own users and groups (`e2e/support/db.ts`), so they run in parallel. Settled outcomes propagate to every pending leg on the same selection (see [Settlement](#settlement)), so a spec that settles must use fixtures no other spec picks (`e2e/support/fixtures-data.ts`). For the same reason, `--repeat-each` makes settling specs collide.
   - **Debugging:** a failure writes a trace to `apps/web/test-results/`; open it with `npx playwright show-trace <trace.zip>`.
 
@@ -138,6 +139,8 @@ See [ROADMAP.md](./ROADMAP.md) → **Next — backlog**. MVP shipped; validate w
 | Chat unread badges + batched push preference | ✅ |
 | Chat Report / Block + blocked-members list with Unblock (web + mobile) | ✅ |
 | Mobile: share invite link (native share sheet, on the group **Invite** tab), home points summary + new-user steps, Performance group filter, share performance / group stats, per-member line chart | ✅ |
+| Public player + group leaderboards for all signed-in users (`/leaderboards`, season / month / all time; opt-out toggle; web + mobile) | ✅ |
+| Pick insights on Performance (odds bands, home/draw/away, competitions and bet types ranked by avg points, monthly returns, streaks, odds value, acca contribution, best wins; web + mobile) | ✅ |
 
 \*Asian handicap only from exchange bookmakers in current World Cup UK feed — filtered out; handicap UI empty for those fixtures.
 
@@ -231,9 +234,9 @@ Types: `packages/shared/src/acca.ts`. Migration: `20260710010000_acca_bookmaker_
 | `packages/shared/src/bookmaker-branding.ts` | Favicon logo domains (incl. `sport888` → 888sport.com) |
 | `apps/web/src/components/bookmaker-logo.tsx` | Bookmaker logo + initials fallback (web) |
 | `apps/web/src/components/group/submit-leg-form.tsx` | Progressive 4-step leg picker (competition, fixture, and market lists collapse after selection; **Change competition** / **Change fixture** / **Change market** to browse again; selection step shows **best odds large on the right** of each row — same on mobile `OptionRow` `trailing`; multi-leg rounds reset picker after each submit, show leg progress copy, and trigger brief **Leg added** / **All legs added** celebrations), locked round picks, settle UI |
-| `apps/web/src/components/layout/app-nav.tsx` | Header nav (desktop): Home / About / Groups / Performance / Admin / Blog |
+| `apps/web/src/components/layout/app-nav.tsx` | Header nav (desktop): Home / About / Groups / Performance / Leaderboards / Admin / Blog |
 | `apps/web/src/components/layout/mobile-nav.tsx` | Compact hamburger menu below `md` for marketing + app headers |
-| `apps/web/src/app/account/page.tsx` | Account — profile, notification prefs, blocked members (`components/blocked-members.tsx`), sign out, delete (greeting in header links here) |
+| `apps/web/src/app/account/page.tsx` | Account — profile, notification prefs, public leaderboard visibility (`components/leaderboard-visibility.tsx`), blocked members (`components/blocked-members.tsx`), sign out, delete (greeting in header links here) |
 | `apps/web/src/components/group/nav.tsx` | Group tabs: Bet / Leaderboard / Chat / Invite (/ Settings for owners) |
 | `apps/web/src/components/group/layout-client.tsx` | Shared group shell + `GroupDataProvider` |
 
@@ -254,7 +257,7 @@ Every account must confirm its email before using the app. Applies to accounts c
 
 ## Web pages
 
-Protected routes enforced in `apps/web/src/middleware.ts` / `auth.config.ts`: `/dashboard`, `/groups/*` (**except** `/groups/join`), `/performance`, `/admin`, `/account`, `/settings`. `/groups/join` is public so invite links work signed-out — the page prompts Sign in / Sign up with `callbackUrl` back to the invite (`lib/callback-url.ts`). Signed-out visitors are redirected to `/sign-in?callbackUrl=<path+query>` (`signInHref` in `lib/auth-paths.ts`). `authorized` must return a redirect `Response`, not `false`: middleware wraps its own handler, and Auth.js skips its default sign-in redirect when one is passed. Before September 2026 this showed a bare "Unauthorized". Covered by `lib/auth.config.test.ts`. Middleware uses edge-safe `auth.config.ts` only (no Prisma); credentials + DB live in `auth.ts`. Middleware also runs on all non-static routes for the **origin-auth check** (`ORIGIN_AUTH_SECRET` + Cloudflare `x-origin-auth` header — blocks direct `*.run.app` traffic; `/api/health` and `/api/internal/*` exempt). Signed-in users with an unconfirmed email are redirected to `/verify-email` from every protected route and `/groups/join` (see [Email verification](#email-verification)). Auth endpoints are **rate-limited** per IP (`lib/rate-limit.ts`): sign-in 10/5min, sign-up 5/hour, verify-email 20/hour; per user: resend 3/hour, change-email 5/hour. See [DEPLOYMENT.md](./DEPLOYMENT.md#ddos--abuse-protection).
+Protected routes enforced in `apps/web/src/middleware.ts` / `auth.config.ts`: `/dashboard`, `/groups/*` (**except** `/groups/join`), `/performance`, `/leaderboards`, `/admin`, `/account`, `/settings`. `/groups/join` is public so invite links work signed-out — the page prompts Sign in / Sign up with `callbackUrl` back to the invite (`lib/callback-url.ts`). Signed-out visitors are redirected to `/sign-in?callbackUrl=<path+query>` (`signInHref` in `lib/auth-paths.ts`). `authorized` must return a redirect `Response`, not `false`: middleware wraps its own handler, and Auth.js skips its default sign-in redirect when one is passed. Before September 2026 this showed a bare "Unauthorized". Covered by `lib/auth.config.test.ts`. Middleware uses edge-safe `auth.config.ts` only (no Prisma); credentials + DB live in `auth.ts`. Middleware also runs on all non-static routes for the **origin-auth check** (`ORIGIN_AUTH_SECRET` + Cloudflare `x-origin-auth` header — blocks direct `*.run.app` traffic; `/api/health` and `/api/internal/*` exempt). Signed-in users with an unconfirmed email are redirected to `/verify-email` from every protected route and `/groups/join` (see [Email verification](#email-verification)). Auth endpoints are **rate-limited** per IP (`lib/rate-limit.ts`): sign-in 10/5min, sign-up 5/hour, verify-email 20/hour; per user: resend 3/hour, change-email 5/hour. See [DEPLOYMENT.md](./DEPLOYMENT.md#ddos--abuse-protection).
 
 | Path | Purpose |
 |------|---------|
@@ -266,7 +269,8 @@ Protected routes enforced in `apps/web/src/middleware.ts` / `auth.config.ts`: `/
 | `/account` | Account — profile, notification prefs, blocked members (unblock), sign out, delete (via header greeting) |
 | `/settings/notifications` | Redirect → `/account#notifications` (legacy / List-Unsubscribe) |
 | `/dashboard` | **Groups home** — list of user's groups; **group/your points**; **current betslip** legs (fixture, market, selection, odds); waiting status if you haven't picked |
-| `/performance` | Cross-group stats (`DashboardStats`) — group filter dropdown, charts, share cards |
+| `/performance` | Cross-group stats (`DashboardStats`) — group filter dropdown, pick insights (`components/pick-insights.tsx`), charts, share cards |
+| `/leaderboards` | **Public leaderboards** (all signed-in users; noindex) — Players / Groups, Season / This month / All time, your standing (`components/leaderboards/public-leaderboards.tsx`). See [Public leaderboards](#public-leaderboards) |
 | `/admin` | **Admin** — platform metrics (admin role only) |
 | `/admin/activity` | **Admin** — per-user web/mobile logins, visits, page/screen views, and last activity |
 | `/admin/unverified` | **Admin** — unconfirmed-email accounts: fix email, resend link, remove (see [Email verification](#email-verification)) |
@@ -284,7 +288,7 @@ Protected routes enforced in `apps/web/src/middleware.ts` / `auth.config.ts`: `/
 | `/groups/[id]/invite` | **Invite** tab (all members) — invite code, full join link, copy-link button. The group header no longer shows the invite card, so it doesn't take space on every tab |
 | `/groups/[id]/settings` | **Owner** — legs per member (all eligible open bets immediately) + maximum active bets (1–5) |
 
-**Navigation:** Logo + **Social Group Betting** tagline (tagline hidden below `md`). Logo and **Home** → `/`. `AppNav` order: Home → About → Groups → Performance → Admin (admins) → **Blog** (rightmost). Below `md`, inline links collapse into `MobileNav` (hamburger) — signed-out: Home / About / Blog / Sign in / Sign up as peer links; signed-in adds **Account · {firstName}** → `/account`. Desktop greeting **Hi, {firstName}** → `/account` (notifications + sign out). Legacy `/settings/notifications` redirects to `/account#notifications`. Marketing pages use `SessionAwareMarketingHeader` (client `useSession`) so statically generated `/blog` still shows signed-in chrome. Inside a group, `GroupNav` tabs (Bet / Leaderboard / Chat / **Invite** / **Settings** for owners) fit on screen without sideways scrolling on phones (tabs share the row, labels shrink below 360px; the mobile app instead shows three tabs, Bet / Leaderboard / Chat, with Invite and owner Settings as buttons in its compact group header) and share data via `GroupDataProvider` (fetched once in group layout; polls every 60s while acca locked). Chat unread counts appear on the Chat tab, which polls its permanent group thread every 20 seconds while visible.
+**Navigation:** Logo + **Social Group Betting** tagline (tagline hidden below `md`). Logo and **Home** → `/`. `AppNav` order: Home → About → Groups → Performance → Leaderboards → Admin (admins) → **Blog** (rightmost). The signed-in bottom tab bar (web below `md`, and the app) has Groups / Performance / **Leaderboards** / Account. Below `md`, inline links collapse into `MobileNav` (hamburger) — signed-out: Home / About / Blog / Sign in / Sign up as peer links; signed-in adds **Account · {firstName}** → `/account`. Desktop greeting **Hi, {firstName}** → `/account` (notifications + sign out). Legacy `/settings/notifications` redirects to `/account#notifications`. Marketing pages use `SessionAwareMarketingHeader` (client `useSession`) so statically generated `/blog` still shows signed-in chrome. Inside a group, `GroupNav` tabs (Bet / Leaderboard / Chat / **Invite** / **Settings** for owners) fit on screen without sideways scrolling on phones (tabs share the row, labels shrink below 360px; the mobile app instead shows three tabs, Bet / Leaderboard / Chat, with Invite and owner Settings as buttons in its compact group header) and share data via `GroupDataProvider` (fetched once in group layout; polls every 60s while acca locked). Chat unread counts appear on the Chat tab, which polls its permanent group thread every 20 seconds while visible.
 
 **Group cards (web + mobile):** one active bet keeps the detailed current betslip. Two or more active bets switch to a compact, action-first overview: up to three **Bet #N** rows with Open / Locked / In play status, pick or settlement progress, the current member's missing-pick warning, and combined odds when available; additional bets collapse into **+N more**. `GET /api/groups` exposes `activeBets` summaries for mobile, and the server-rendered web dashboard uses the same shared display helpers.
 
@@ -487,23 +491,36 @@ Admin-only for now; public rollout planned when user base grows.
 
 Computed on read from settled rounds. No materialised stats tables.
 
-Member summary **best / worst leg** = highest / lowest decimal odds across the member's legs (not round points). Category **best / worst** (competition, bet type, team) on group member breakdown **and** `/performance` = highest / lowest **average points per individual settled leg** (min 3 legs in at least two categories). Pick win rate is won / (won + lost) on that member's legs only — independent of whether the group acca won.
+Member summary **best / worst leg** = highest / lowest decimal odds across the member's legs (not round points). Category **best / worst** (competition, bet type, team) on the group member breakdown = highest / lowest **average points per individual settled leg** (min 3 legs in at least two categories). `/performance` shows only the **team** card from these; competitions and bet types there are the full ranked tables in pick insights (below). The API still returns `competition` / `market` on `UserStatsResponse` for older app builds. Pick win rate is won / (won + lost) on that member's legs only — independent of whether the group acca won.
+
+**Pick insights** (`UserStatsResponse.insights`, and per group on `groupBreakdowns[].insights` so the Performance group filter narrows them via `filterUserStatsByGroup`). Built from the user's resolved legs by `compute-pick-insights.ts`; copy and formatting in `packages/shared/src/stats-display.ts` (`ODDS_BANDS`, `describeOddsValue`, `describeStreakRecord`, `describeAccaContribution`, …). Shown above the charts when `hasPickInsights()`:
+
+- **Odds value** — picks won vs. what the odds implied (sum of 1/odds over decided legs): "+1.0 wins" means beating the bookies.
+- **Streaks** — current run plus best winning and worst losing run, by kickoff order.
+- **Acca contribution** — on decided group accas you had legs in: how often your legs all landed, and how many accas lost on your leg alone.
+- **Picks by odds** — hit rate and points per band (Under 1.50 / 1.50–1.99 / 2.00–2.99 / 3.00+).
+- **Home / draw / away** — match-result picks split by side.
+- **By competition / By bet type** — every competition and bet type (market family via `betTypeForLeg`, so goal lines share a row) the user has picked, ordered by **average points per bet** (ties: more bets first), with bets, average odds and win rate as context. Rows with fewer than `PICK_CATEGORY_MIN_LEGS` (3) bets are faded; the first `PICK_CATEGORY_ROWS_SHOWN` (6) show, then "Show all". On web below the `sm` breakpoint the win-rate column is hidden so name, bets, odds and points fit a phone without scrolling. `PickInsights.competitions` / `.betTypes`; row copy from `describePickCategory`.
+- **Monthly returns** — points per kickoff month (last 6 on screen), diverging bars.
+- **Best wins** — top 3 winning legs by points.
 
 | Route | Purpose |
 |-------|---------|
 | `GET /api/groups/[id]/stats` | Group summary + cumulative points chart |
 | `GET /api/groups/[id]/members/[userId]/stats` | Member breakdown, favourites, best/worst |
-| `GET /api/user/stats` | Cross-group performance summary + chart + individual insights (competition / bet type / team) |
+| `GET /api/user/stats` | Cross-group performance summary + chart + individual insights (competition / bet type / team) + `insights` (pick insights, below) |
 
 | Path | Role |
 |------|------|
 | `apps/web/src/lib/stats/compute-group-stats.ts` | Group summary metrics |
 | `apps/web/src/lib/stats/compute-member-stats.ts` | Member breakdown |
 | `apps/web/src/lib/stats/compute-user-stats.ts` | Cross-group user stats + personal competition/bet-type/team insights |
+| `apps/web/src/lib/stats/compute-pick-insights.ts` | Pick insights (`PickInsights`), overall and per group |
 | `apps/web/src/lib/stats/compute-member-chart.ts` | Multi-member chart series |
 | `apps/web/src/lib/stats/helpers.ts` | Shared helpers (favourites, best/worst, live net points); chart labels `formatBetAxisLabel` + `formatSettledDateLabel`; `CHART_ORIGIN_LABEL` (`Start`) at 0 pts |
 | `apps/web/src/components/group/stats.tsx` | Group performance UI (Recharts) |
 | `apps/web/src/components/dashboard-stats.tsx` | Cross-group performance UI (`/performance`) |
+| `apps/web/src/components/pick-insights.tsx` | Pick insights panel (web); mobile `apps/mobile/src/components/pick-insights.tsx` |
 | `apps/web/src/components/share-card.tsx` | Shareable performance image (PNG) + copy text fallback |
 | `apps/web/src/lib/share/render-performance-image.ts` | Canvas renderer for branded share cards |
 
@@ -546,6 +563,20 @@ Env vars on Cloud Run: `NEXTAUTH_URL`, `EMAIL_FROM`, `ADMIN_EMAILS` (from GitHub
 
 ---
 
+## Public leaderboards
+
+`/leaderboards` (web) and the **Leaderboards** tab (app, `app/(main)/leaderboards.tsx`) rank players and groups for every signed-in user. Spec: [specs/seasons-and-public-leaderboards.md](./specs/seasons-and-public-leaderboards.md) (Phase 1, with decisions recorded there).
+
+- **Periods:** `season` (default), `month` (calendar month, UTC), `all`. Seasons are **code-defined** in `SEASONS` (`packages/shared/src/leaderboard-periods.ts`): World Cup 2026, 2026–27, 2027–28. **Add the next season there before it starts.** A round counts in the window its `settledAt` (or `lockedAt` while in play) falls in — the same rounds Performance uses (`statsRoundWhere`).
+- **Players** — sum of leg points across every group, solo groups included. Needs 5 decided legs (3 for the month board). **Groups** — group acca points (`roundGroupPoints`); needs 2+ members and 3 decided accas (2 for the month). Ties share a rank; top 100 rows; your own standing always comes back in `me` even outside the top 100. Marketing demo and deleted accounts are excluded.
+- **Privacy:** `User.showOnLeaderboards` (default on). When off, the player still ranks but other people see **"Player #N"** with no picture; you always see yourself. Group rows show group name + owner first name only; your own groups link through. Toggle: Account page (web `components/leaderboard-visibility.tsx`, app Account screen) via `PATCH /api/user`.
+- **Caching:** standings are computed on read and cached in memory for 60 s per period (`lib/leaderboards/compute-public-leaderboards.ts`); `PATCH /api/user` clears the cache so a visibility change shows at once.
+- Hooks: `useLeaderboards` / `useLeaderboardVisibility` in `packages/client/src/leaderboards.ts`. Copy: `copy.leaderboards`.
+
+The admin leaderboards (`/admin/leaderboards`) are unchanged and stay all-time, admin-only.
+
+---
+
 ## Database (Prisma)
 
 Core models: `User`, `Group`, `GroupMember`, `Round`, `Leg`, `Match`, `MatchObservation`, `TeamAlias`, `AnalyticsEvent`, `CompetitionSetting`, `RoundMessage`, `MessageReaction`.
@@ -556,6 +587,7 @@ Core models: `User`, `Group`, `GroupMember`, `Round`, `Leg`, `Match`, `MatchObse
 - `GroupMember.lastReadMessageAt` — group-wide unread cursor; dashboard cards and dedicated Chat tabs show unread counts.
 - `NotificationPreference.pushChat` — chat push opt-in (default on). User messages notify other members at most once per ten-minute group bucket; active 20-second thread polling suppresses foreground pushes.
 
+- `User.showOnLeaderboards` — public leaderboard opt-out (default `true`; migration `20261216120000_user_show_on_leaderboards`). See [Public leaderboards](#public-leaderboards).
 - `User.firstName` / `User.lastName` — collected at sign-up; header greeting uses first name only (`lib/user-display.ts`).
 - `User.adultConfirmedAt` — when the user ticked the 18+ box at sign-up (null for accounts created before Dec 2026). `signUpSchema` refuses sign-ups unless `confirmedAdult: true`, or (app builds before 1.1.2) an 18+ `dateOfBirth`, which is checked but not stored. `User.dateOfBirth` is no longer written; it keeps values from earlier sign-ups and is nulled on account deletion. Checkbox wording: `copy.signUp` in `packages/shared/src/copy.ts`.
 - `User.name` — full display name (`firstName lastName`) for leaderboards, picks, emails.
@@ -611,7 +643,9 @@ Recent migrations include `20260923120000_email_verification`, `20260718190000_c
 | `GET /api/groups/[id]/history` | Member | Settled bets, newest first (fixtures, markets, outcomes). `?limit=1–50&before=<roundId>` pages (`groupHistoryQuerySchema`, `lib/groups/settled-history.ts`); no params returns every settled bet, which older app builds rely on |
 | `GET /api/groups/[id]/stats` | Member | Group summary stats + chart series |
 | `GET /api/groups/[id]/members/[userId]/stats` | Member | Member breakdown + favourites |
-| `GET /api/user/stats` | Session | Cross-group performance stats |
+| `GET /api/user/stats` | Session | Cross-group performance stats + pick insights |
+| `GET /api/leaderboards?period=season\|month\|all` | Session / mobile bearer | Public player + group leaderboards (`LeaderboardsResponse`); 400 on an unknown period |
+| `PATCH /api/user` | Session / mobile bearer | Update settings: `{ showOnLeaderboards }` (`updateUserSettingsSchema`); `GET /api/user` now includes it |
 | `GET/PATCH /api/user/notification-preferences` | Session | Notification toggles |
 | `POST /api/analytics/events` | Session / mobile bearer | Record an authenticated page/screen view or mobile foreground event; derives channel and 30-minute visits server-side |
 | `POST /api/auth/sign-up` | Public (rate-limited) | Create account (strict email format + MX check; requires `confirmedAdult: true`); sends confirm link; returns `verificationEmailSent` |

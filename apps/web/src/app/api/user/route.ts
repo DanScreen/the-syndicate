@@ -1,7 +1,14 @@
 import { anonymiseAccount } from "@/lib/account-removal";
 import { requireSession } from "@/lib/api-auth";
+import { serialized } from "@/lib/api-response";
+import { clearLeaderboardCache } from "@/lib/leaderboards/compute-public-leaderboards";
 import { prisma } from "@tiki-acca/database";
-import { avatarPath, minChars } from "@tiki-acca/shared";
+import {
+  avatarPath,
+  minChars,
+  updateUserSettingsSchema,
+  type UpdateUserResponse,
+} from "@tiki-acca/shared";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -19,6 +26,7 @@ export async function GET() {
       name: true,
       email: true,
       avatarKey: true,
+      showOnLeaderboards: true,
       totalPoints: true,
       legsWon: true,
       legsLost: true,
@@ -33,6 +41,29 @@ export async function GET() {
   if (!user) return NextResponse.json({ user: null });
   const { avatarKey, ...rest } = user;
   return NextResponse.json({ user: { ...rest, avatarUrl: avatarPath(avatarKey) } });
+}
+
+/** Account settings: currently "Show me on public leaderboards". */
+export async function PATCH(request: Request) {
+  const { session, error } = await requireSession();
+  if (error) return error;
+
+  const parsed = updateUserSettingsSchema.safeParse(
+    await request.json().catch(() => null)
+  );
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid settings" }, { status: 400 });
+  }
+
+  const user = await prisma.user.update({
+    where: { id: session!.user!.id },
+    data: { showOnLeaderboards: parsed.data.showOnLeaderboards },
+    select: { showOnLeaderboards: true },
+  });
+  // Opting out should take effect on the next leaderboard load.
+  clearLeaderboardCache();
+
+  return NextResponse.json(serialized(user) satisfies UpdateUserResponse);
 }
 
 const deleteAccountSchema = z.object({ password: z.string().check(minChars(1)) });

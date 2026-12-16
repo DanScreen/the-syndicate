@@ -1,4 +1,5 @@
 import { ApiError, api } from "@/api/client";
+import { PickInsights } from "@/components/pick-insights";
 import { MemberPointsChart, PointsLineChart } from "@/components/points-chart";
 import { Button, Card, EmptyState, ErrorText, OptionRow } from "@/components/ui";
 import { colors } from "@/config";
@@ -9,6 +10,7 @@ import {
   formatLegHighlight,
   formatLegPoints,
   formatProfitGbp,
+  hasPickInsights,
   profitFromPoints,
 } from "@tiki-acca/shared";
 import type {
@@ -420,7 +422,7 @@ export function UserPerformancePanel({
   }
 
   const filtered = filterUserStatsByGroup(data, selectedGroupId);
-  const { summary, chart, groups } = filtered;
+  const { summary, chart, groups, insights } = filtered;
   const selectedGroup = groups.find((g) => g.groupId === selectedGroupId) ?? null;
 
   return (
@@ -468,24 +470,16 @@ export function UserPerformancePanel({
 
       <Text style={styles.meta}>
         Based on your individual picks across groups (not group acca results). Best/worst need
-        3+ legs in two categories.
+        3+ legs on two teams.
       </Text>
 
-      <CategoryRow
-        label="Competition"
-        favourite={filtered.competition.favourite}
-        bestWorst={filtered.competition.bestWorst}
-      />
-      <CategoryRow
-        label="Bet type"
-        favourite={filtered.market.favourite}
-        bestWorst={filtered.market.bestWorst}
-      />
       <CategoryRow
         label="Team"
         favourite={filtered.team.favourite}
         bestWorst={filtered.team.bestWorst}
       />
+
+      {hasPickInsights(insights) ? <PickInsights insights={insights} /> : null}
 
       <StakeProfit points={summary.netPoints} />
 
