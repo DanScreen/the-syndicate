@@ -676,7 +676,7 @@ Hero with an animated example acca in a phone frame (`acca-hero.tsx`; static und
 - **Leg edit/delete** requires current group membership.
 - **Cron secret** is compared in constant time; invite codes use `crypto.randomInt`.
 - **Security headers** on every route (`next.config.ts`): `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, HSTS.
-- **Dependencies:** Next 15.5.31; root `overrides` pin `effect` 3.22.6 (under `@prisma/config`). Still flagged by `npm audit` and needing major upgrades: Zod 4, the Expo / React Native chain (tar, glob, minimatch, semver, decode-uri-component, css-what), and `image-size` / `uuid` pinned by their parents.
+- **Dependencies:** Next 15.5.31; root `overrides` pin `effect` 3.22.6 (under `@prisma/config`). Zod is 4.x (`^4.6.7`); `packages/shared/src/zod-messages.ts` (imported by `schemas.ts`, `chat.ts`, `email.ts`) sets `z.config({ customError })` so default messages keep the Zod 3 wording clients and tests see (known differences: a string field given an array also reports an array-length issue; length counts code points, so `"🔥🔥"` is 2 characters). Still flagged by `npm audit` and needing major upgrades: the Expo / React Native chain (tar, glob, minimatch, semver, decode-uri-component, css-what), and `image-size` / `uuid` pinned by their parents.
 
 ## Known limitations
 

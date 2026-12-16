@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-messages";
 import { containsProfanity } from "./profanity";
 
 /** Group chat message kinds — user banter vs. lifecycle system messages. */

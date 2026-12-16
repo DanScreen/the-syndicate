@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-messages";
 import {
   DEFAULT_LEGS_PER_MEMBER,
   DEFAULT_MAX_ACTIVE_BETS,
@@ -102,20 +103,22 @@ export const adminCorrectEmailSchema = z.object({
 
 export const legsPerMemberSchema = z
   .number()
-  .int()
+  // Zod 4's `.int()` aborts the chain; a refine keeps the range message beside it, as Zod 3 did.
+  .refine((n) => Number.isInteger(n), { message: "Expected integer, received float" })
   .refine(
     (n): n is (typeof LEGS_PER_MEMBER_OPTIONS)[number] =>
       (LEGS_PER_MEMBER_OPTIONS as readonly number[]).includes(n),
-    { message: "legsPerMember must be 1, 2, or 3" }
+    { message: "legsPerMember must be 1, 2, or 3", when: (p) => typeof p.value === "number" }
   );
 
 export const maxActiveBetsSchema = z
   .number()
-  .int()
+  // Zod 4's `.int()` aborts the chain; a refine keeps the range message beside it, as Zod 3 did.
+  .refine((n) => Number.isInteger(n), { message: "Expected integer, received float" })
   .refine(
     (n): n is (typeof MAX_ACTIVE_BETS_OPTIONS)[number] =>
       (MAX_ACTIVE_BETS_OPTIONS as readonly number[]).includes(n),
-    { message: "maxActiveBets must be between 1 and 5" }
+    { message: "maxActiveBets must be between 1 and 5", when: (p) => typeof p.value === "number" }
   );
 
 export const createGroupSchema = z.object({

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-messages";
 
 /**
  * Sign-up email rules, stricter than `z.string().email()` alone. Shared by the
