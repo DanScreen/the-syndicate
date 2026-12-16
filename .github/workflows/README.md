@@ -2,6 +2,8 @@
 
 Five GitHub Actions workflows. Deploy/infra details live in `docs/DEPLOYMENT.md`; this is just the at-a-glance index.
 
+Every third-party action is pinned to a full commit SHA with its tag in a comment (`actions/checkout@<sha> # v5.1.0`), so a moved tag can't change what runs. Update the SHA and the comment together (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`). Each workflow's `GITHUB_TOKEN` is read-only (`permissions: contents: read`) unless a job needs more (`id-token: write` for Workload Identity Federation).
+
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | `ci.yml` | Every PR, and push to `main` | Lint (web/mobile/client), typecheck (web/mobile/shared/client), migrations and tests against a Postgres service container. No secrets. |
