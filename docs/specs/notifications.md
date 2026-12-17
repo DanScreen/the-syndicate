@@ -182,7 +182,7 @@ Lock/settle/reminder emails are **transactional** (user is in the group, action 
 
 ### Provider: Expo Push Notifications
 
-Mobile app already uses **Expo SDK 54** with EAS build profiles. Recommended path:
+Mobile app already uses **Expo SDK 58** with EAS build profiles. Recommended path:
 
 - Client: `expo-notifications` + `expo-device`
 - Server: [Expo Push API](https://docs.expo.dev/push-notifications/sending-notifications/) via `fetch` (no Firebase SDK in Next.js required for v1)

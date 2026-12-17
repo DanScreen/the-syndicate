@@ -5,6 +5,7 @@ import { clearLeaderboardCache } from "@/lib/leaderboards/compute-public-leaderb
 import { prisma } from "@tiki-acca/database";
 import {
   avatarPath,
+  minChars,
   updateUserSettingsSchema,
   type UpdateUserResponse,
 } from "@tiki-acca/shared";
@@ -65,7 +66,7 @@ export async function PATCH(request: Request) {
   return NextResponse.json(serialized(user) satisfies UpdateUserResponse);
 }
 
-const deleteAccountSchema = z.object({ password: z.string().min(1) });
+const deleteAccountSchema = z.object({ password: z.string().check(minChars(1)) });
 
 /**
  * Delete the account (App Review 5.1.1(v)). Personal data is anonymised and all

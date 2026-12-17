@@ -4,27 +4,22 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { requireSession } from "@/lib/api-auth";
+import { canOpenAdminPages, isAdminEmail } from "@/lib/admin/access";
 
-export function getAdminEmails(): string[] {
-  const raw = process.env.ADMIN_EMAILS ?? "";
-  return raw
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
+export { canOpenAdminPages, getAdminEmails, isAdminEmail } from "@/lib/admin/access";
 
-export function isAdminEmail(email: string): boolean {
-  return getAdminEmails().includes(email.trim().toLowerCase());
-}
-
-/** Promote env-listed emails to admin; returns effective role. */
+/**
+ * Promote env-listed emails to admin; returns effective role. Promotion needs
+ * a verified email so nobody can claim an admin address by signing up with it.
+ */
 export async function resolveUserRole(
   userId: string,
   email: string,
-  currentRole: string
+  currentRole: string,
+  emailVerified: boolean
 ): Promise<UserRole> {
   try {
-    if (isAdminEmail(email)) {
+    if (emailVerified && isAdminEmail(email)) {
       if (currentRole !== "admin") {
         await prisma.user.update({
           where: { id: userId },
@@ -70,10 +65,10 @@ export async function requireAdmin() {
 export async function getSessionUserRole(userId: string): Promise<UserRole> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, email: true },
+    select: { role: true, email: true, emailVerifiedAt: true },
   });
   if (!user) return "user";
-  return resolveUserRole(userId, user.email, user.role);
+  return resolveUserRole(userId, user.email, user.role, user.emailVerifiedAt != null);
 }
 
 export async function requireAdminPage() {
@@ -83,7 +78,7 @@ export async function requireAdminPage() {
   }
 
   const role = await getSessionUserRole(session.user.id);
-  if (role !== "admin") {
+  if (!canOpenAdminPages(role, session.user.isEmailVerified !== false)) {
     return { session: null, redirect: "/dashboard" as const };
   }
 

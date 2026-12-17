@@ -1,5 +1,5 @@
 import { isDeletedAccountEmail, removeUnverifiedAccount } from "@/lib/account-removal";
-import { isAdminEmail, requireAdmin } from "@/lib/admin/auth";
+import { requireAdmin } from "@/lib/admin/auth";
 import { emailDomain, emailDomainAcceptsMail } from "@/lib/email-domain";
 import { sendVerificationEmail } from "@/lib/email-verification";
 import { prisma } from "@tiki-acca/database";
@@ -63,8 +63,9 @@ export async function PATCH(request: Request, { params }: Params) {
     }
     await prisma.user.update({
       where: { id },
-      // ADMIN_EMAILS is matched on sign-in, so keep role in step with the address.
-      data: { email, ...(isAdminEmail(email) ? { role: "admin" } : {}) },
+      // No admin grant here: the address is unverified. resolveUserRole promotes an
+      // ADMIN_EMAILS address once it has been verified.
+      data: { email },
     });
     console.info(`[admin] ${session!.user!.id} changed unverified email for ${id}`);
   }

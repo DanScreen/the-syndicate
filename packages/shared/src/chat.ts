@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maxChars, minChars } from "./zod-messages";
 import { containsProfanity } from "./profanity";
 
 /** Group chat message kinds — user banter vs. lifecycle system messages. */
@@ -58,8 +59,7 @@ export const postMessageSchema = z.object({
   body: z
     .string()
     .trim()
-    .min(1)
-    .max(MAX_MESSAGE_LENGTH)
+    .check(minChars(1), maxChars(MAX_MESSAGE_LENGTH))
     .refine((body) => body !== DELETED_MESSAGE_BODY, "Reserved message text")
     .refine((body) => !containsProfanity(body), {
       message: "Naughty naughty — profanity not allowed",
@@ -68,8 +68,8 @@ export const postMessageSchema = z.object({
 
 /** Query params for the paginated thread — `after` is a message id cursor. */
 export const messagesQuerySchema = z.object({
-  after: z.string().min(1).optional(),
-  before: z.string().min(1).optional(),
+  after: z.string().check(minChars(1)).optional(),
+  before: z.string().check(minChars(1)).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 }).refine((query) => !(query.after && query.before), {
   message: "Use either after or before, not both",

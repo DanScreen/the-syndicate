@@ -24,6 +24,9 @@ export type MobileUser = {
 
 const SESSION_PREFIX = "ms_";
 
+/** The legacy mobile JWTs were issued for 30 days. */
+const LEGACY_JWT_MAX_LIFETIME_S = 30 * 24 * 60 * 60;
+
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -67,8 +70,15 @@ export async function verifyMobileToken(token: string): Promise<MobileUser> {
   }
 
   // Existing 30-day JWTs remain valid during rollout. New sign-ins use
-  // revocable persistent sessions above.
-  const { payload } = await jwtVerify(token, getAuthSecret());
+  // revocable persistent sessions above. A legacy JWT can't be revoked, so
+  // only accept the shape that was issued: an `iat` and an `exp` at most 30
+  // days apart. jwtVerify alone would accept a token with no `exp` forever.
+  const { payload } = await jwtVerify(token, getAuthSecret(), {
+    requiredClaims: ["iat", "exp"],
+  });
+  if (payload.exp! - payload.iat! > LEGACY_JWT_MAX_LIFETIME_S) {
+    throw new Error("Legacy token lifetime too long");
+  }
   if (!payload.id || !payload.email || !payload.name) {
     throw new Error("Invalid token payload");
   }

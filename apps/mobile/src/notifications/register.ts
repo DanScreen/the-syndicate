@@ -59,6 +59,7 @@ export async function registerForPushNotifications(
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
       name: "Tiki Acca",
+      // eslint-disable-next-line import/namespace -- enum is re-exported via `export *`; the rule cannot follow it
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }

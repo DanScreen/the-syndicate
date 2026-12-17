@@ -12,7 +12,7 @@ import {
   continuesAuthorRun,
 } from "@tiki-acca/shared";
 import { canModerateMessage, useGroupThread } from "@tiki-acca/client";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -57,7 +57,7 @@ export function GroupThread({
   refreshKey?: number;
 }) {
   const fetcher = useApiFetcher();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const skipNextAutoScroll = useRef(false);
   const holdScroll = useCallback(() => {
     skipNextAutoScroll.current = true;

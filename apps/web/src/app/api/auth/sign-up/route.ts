@@ -1,4 +1,3 @@
-import { isAdminEmail } from "@/lib/admin/auth";
 import { normalizeEmail } from "@/lib/auth-email";
 import { emailDomain, emailDomainAcceptsMail } from "@/lib/email-domain";
 import { sendVerificationEmail } from "@/lib/email-verification";
@@ -58,7 +57,8 @@ export async function POST(request: Request) {
     const lastName = parsed.data.lastName.trim();
     const name = formatDisplayName(firstName, lastName);
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
-    const role = isAdminEmail(email) ? "admin" : "user";
+    // Admin is granted only after email verification (see resolveUserRole).
+    const role = "user";
     // signUpSchema only passes once the user has confirmed they're 18+ (or an
     // older app build sent an 18+ date of birth, which we don't store).
     const user = await prisma.user.create({

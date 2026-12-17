@@ -1,5 +1,6 @@
 import { requireSession } from "@/lib/api-auth";
 import { convertSoloRoundsToGroup } from "@/lib/rounds/convert-solo-rounds";
+import { isRateLimited } from "@/lib/rate-limit";
 import { prisma } from "@tiki-acca/database";
 import { joinGroupSchema } from "@tiki-acca/shared";
 import { NextResponse } from "next/server";
@@ -8,7 +9,11 @@ export async function POST(request: Request) {
   const { session, error } = await requireSession();
   if (error) return error;
 
-  const body = await request.json();
+  if (isRateLimited(`join:${session!.user!.id}`, 20, 3_600_000)) {
+    return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+  }
+
+  const body = await request.json().catch(() => null);
   const parsed = joinGroupSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });

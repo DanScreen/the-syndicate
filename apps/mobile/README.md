@@ -104,6 +104,8 @@ Three numbers look like versions here — only two matter for the stores:
 
 So "we pushed 0.0.5" usually means "build 5 of marketing version 1.0.0" — check `eas build:list` rather than trusting a number from memory.
 
+**SDK upgrades:** the app is on Expo SDK 58. A new SDK changes native code, so bump `version` in `app.json` with it; the runtime version is that string, and an OTA update built on a new SDK must never match binaries built on an older one. `runtime-sdk.json` records the SDK each version's store build used, and `npm run update:*` runs `scripts/check-ota-runtime.js` first, which refuses the update when the installed SDK differs (version 1.1.2 is recorded as SDK 54, so no OTA update goes out from SDK 58 until a new version is built). Add the new version's entry once its store build exists. Always publish with the npm scripts, never a bare `eas update`.
+
 **When you bump `app.json`'s `version`:** you don't need to touch anything else. The native `ios/` and `android/` projects are not committed — `expo prebuild` generates them from `app.json` / `app.config.ts` (EAS does this on every build; `npm run ios` / `npm run android` do it locally), so `runtimeVersion.policy: "appVersion"` is always re-applied and OTA updates (below) stay matched to the new version. Change native settings in `app.json` or a config plugin, never in a generated `ios/` or `android/` folder.
 
 ## Tagging releases

@@ -76,7 +76,7 @@ flowchart TB
 | API auth (cookie or Bearer) | `apps/web/src/lib/api-auth.ts` → `requireSession()` |
 | Token storage | `apps/mobile/src/auth/AuthProvider.tsx` (Expo SecureStore) |
 
-Web uses Auth.js cookies; mobile uses a random **Bearer session token** on every API call. Only its SHA-256 hash is stored. Sessions do not expire automatically and are revoked server-side when that device signs out. Legacy 30-day JWTs remain accepted during rollout.
+Web uses Auth.js cookies; mobile uses a random **Bearer session token** on every API call. Only its SHA-256 hash is stored. Sessions do not expire automatically and are revoked server-side when that device signs out. Legacy 30-day JWTs remain accepted during rollout if they carry `iat` and `exp` no more than 30 days apart.
 
 ### Rejected approaches
 
