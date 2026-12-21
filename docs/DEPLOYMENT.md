@@ -445,11 +445,17 @@ Cloud Monitoring emails **danieljamesscreen@gmail.com** (`alert_email` in
 | Policy | Fires when | Why |
 |--------|-----------|-----|
 | `Cloud Scheduler job failed` | `resource.type="cloud_scheduler_job" AND severity>=ERROR` | Covers `sync-matches`, `round-reminders` and `warm-odds-cache` in one condition — broader and more durable than watching a specific endpoint path. |
-| `Cloud Run 5xx responses` | `httpRequest.status>=500` on `the-syndicate-web` | Catches user-facing regressions the scheduler alert would miss. |
+| `Cloud Run 5xx responses` | `httpRequest.status>=500` on `the-syndicate-web`, except `/api/auth/error` | Catches user-facing regressions the scheduler alert would miss. |
 
 Both are rate-limited to **one email per 30 minutes**, so a 5-minutely cron can't send
 12 emails an hour during an outage. Both carry `documentation` with triage commands,
 included in the alert email.
+
+**Why `/api/auth/error` is excluded:** Auth.js always serves its "Configuration" error page
+as a 500, and a GET to the POST-only `/api/auth/signin/credentials` or
+`/api/auth/callback/credentials` redirects there, so vulnerability scanners set off the
+alert (Dec 2026). A real auth misconfiguration, such as a missing secret, still alerts,
+because `/api/auth/session` and the other auth endpoints return 500 themselves.
 
 **Why log-match conditions, not metric conditions:** log matches return no data points,
 so they avoid the per-point alerting charge, and `cloudscheduler.googleapis.com/*`
