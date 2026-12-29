@@ -83,10 +83,20 @@ export function mapFixture(
   const exact: SideTest = (a, b) => teamsEquivalent(a, b, learned);
   const similar: SideTest = (a, b) => teamsSimilar(a, b, learned);
 
+  // "AC Milan" is contained in both "Inter Milan" and "FC Internazionale
+  // Milano", so containment alone reads the derby as swapped. A side that is
+  // exact in position outranks that; the one-sided tier below then maps it.
+  const exactInPosition = (c: MappingCandidate) =>
+    sideMatches(target.homeNames, c.home, exact) || sideMatches(target.awayNames, c.away, exact);
+
   for (const test of [exact, similar]) {
     const hits = inWindow
       .map((candidate) => ({ candidate, dir: orientation(target, candidate, test) }))
-      .filter((hit) => hit.dir !== null);
+      .filter(
+        (hit) =>
+          hit.dir !== null &&
+          !(test === similar && hit.dir === "reversed" && exactInPosition(hit.candidate))
+      );
     if (hits.length === 1) {
       return {
         kind: "mapped",

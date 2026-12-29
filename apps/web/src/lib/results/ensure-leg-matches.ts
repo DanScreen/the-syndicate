@@ -2,8 +2,11 @@ import {
   isLegOrientationDirect,
   isLegOrientationReversed,
 } from "@/lib/results/football-data";
-import { MAPPING_KICKOFF_WINDOW_MS } from "@/lib/results/map-fixture";
+import { mapFixture, MAPPING_KICKOFF_WINDOW_MS } from "@/lib/results/map-fixture";
+import { loadAliasLookup, recordLearnedAlias } from "@/lib/results/team-alias-store";
+import type { AliasLookup } from "@/lib/results/team-names";
 import { prisma } from "@tiki-acca/database";
+import type { Match } from "@prisma/client";
 import { isOutrightFixtureId } from "@tiki-acca/shared";
 
 /** How far back to look for locked legs still missing a Match. */
@@ -16,6 +19,38 @@ export type EnsureLegMatchesResult = {
   adopted: number;
   legsLinked: number;
 };
+
+/**
+ * The Match a results feed already created for this leg's fixture, if any.
+ * Missing it means a second Match that never gets the result, so names the
+ * simple check doesn't know go through the same mapper as the feeds. Whatever
+ * is accepted here must also be accepted by `alignResultToLeg()`.
+ */
+async function findExistingMatch(
+  candidates: Match[],
+  leg: { competitionId: string; homeTeam: string; awayTeam: string; kickoff: Date },
+  aliases: AliasLookup
+): Promise<Match | null> {
+  const byName =
+    candidates.find((m) =>
+      isLegOrientationDirect(m.homeTeam, m.awayTeam, leg.homeTeam, leg.awayTeam)
+    ) ??
+    candidates.find((m) =>
+      isLegOrientationReversed(m.homeTeam, m.awayTeam, leg.homeTeam, leg.awayTeam)
+    );
+  if (byName) return byName;
+
+  const mapping = mapFixture(
+    { kickoff: leg.kickoff, homeNames: [leg.homeTeam], awayNames: [leg.awayTeam] },
+    candidates.map((m) => ({ id: m.id, kickoff: m.kickoff, home: m.homeTeam, away: m.awayTeam })),
+    aliases
+  );
+  if (mapping.kind !== "mapped") return null;
+  if (mapping.learned) {
+    await recordLearnedAlias(mapping.learned, leg.competitionId, aliases);
+  }
+  return candidates.find((m) => m.id === mapping.candidate.id) ?? null;
+}
 
 /**
  * Every locked/settled leg gets a canonical Match, keyed by the Odds API event
@@ -61,6 +96,9 @@ export async function ensureMatchesForLockedLegs(
     legsLinked: 0,
   };
 
+  if (byFixture.size === 0) return result;
+
+  const aliases = await loadAliasLookup();
   for (const [fixtureId, fixtureLegs] of byFixture) {
     const leg = fixtureLegs[0]!;
     let match = await prisma.match.findUnique({ where: { externalOddsId: fixtureId } });
@@ -76,13 +114,7 @@ export async function ensureMatchesForLockedLegs(
           },
         },
       });
-      const found =
-        candidates.find((m) =>
-          isLegOrientationDirect(m.homeTeam, m.awayTeam, leg.homeTeam, leg.awayTeam)
-        ) ??
-        candidates.find((m) =>
-          isLegOrientationReversed(m.homeTeam, m.awayTeam, leg.homeTeam, leg.awayTeam)
-        );
+      const found = await findExistingMatch(candidates, leg, aliases);
 
       if (found) {
         match = await prisma.match.update({

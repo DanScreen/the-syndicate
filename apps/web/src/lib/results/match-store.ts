@@ -3,8 +3,11 @@ import {
   isLegOrientationReversed,
 } from "@/lib/results/football-data";
 import type { ObservedStats } from "@/lib/results/consensus";
+import { mapFixture } from "@/lib/results/map-fixture";
 import { areMatchStatsConfirmed } from "@/lib/results/result-confirmation";
 import type { MatchResult, ScorePair } from "@/lib/results/resolve-leg";
+import { loadAliasLookup } from "@/lib/results/team-alias-store";
+import type { AliasLookup } from "@/lib/results/team-names";
 import { prisma } from "@tiki-acca/database";
 import type { Match } from "@prisma/client";
 
@@ -49,16 +52,45 @@ function swapPair(pair: ScorePair | null | undefined): ScorePair | null | undefi
   return pair ? { home: pair.away, away: pair.home } : pair;
 }
 
+type Teams = { homeTeam: string; awayTeam: string };
+
+/**
+ * Which way round the leg lists its Match. Same steps as `findExistingMatch()`
+ * in ensure-leg-matches.ts — the name check, then the mapper — so a leg that
+ * could be linked can always be resolved. Null if the teams don't match.
+ */
+function legOrientation(
+  match: Teams,
+  leg: Teams,
+  aliases: AliasLookup
+): "direct" | "reversed" | null {
+  if (isLegOrientationDirect(match.homeTeam, match.awayTeam, leg.homeTeam, leg.awayTeam)) {
+    return "direct";
+  }
+  if (isLegOrientationReversed(match.homeTeam, match.awayTeam, leg.homeTeam, leg.awayTeam)) {
+    return "reversed";
+  }
+  // The leg is already on this Match, so the kickoff plays no part.
+  const kickoff = new Date(0);
+  const mapping = mapFixture(
+    { kickoff, homeNames: [leg.homeTeam], awayNames: [leg.awayTeam] },
+    [{ id: "match", kickoff, home: match.homeTeam, away: match.awayTeam }],
+    aliases
+  );
+  if (mapping.kind !== "mapped") return null;
+  return mapping.reversed ? "reversed" : "direct";
+}
+
 /** Map a Match-orientation result to the leg's home/away; null if teams don't match. */
 export function alignResultToLeg(
   result: MatchResult,
-  match: { homeTeam: string; awayTeam: string },
-  leg: { homeTeam: string; awayTeam: string }
+  match: Teams,
+  leg: Teams,
+  aliases: AliasLookup = new Map()
 ): MatchResult | null {
-  if (isLegOrientationDirect(match.homeTeam, match.awayTeam, leg.homeTeam, leg.awayTeam)) {
-    return result;
-  }
-  if (isLegOrientationReversed(match.homeTeam, match.awayTeam, leg.homeTeam, leg.awayTeam)) {
+  const orientation = legOrientation(match, leg, aliases);
+  if (orientation === "direct") return result;
+  if (orientation === "reversed") {
     return {
       ...result,
       homeGoals: result.awayGoals,
@@ -103,11 +135,12 @@ export async function findDbMatchForLeg(leg: {
 
 function alignDbMatchResultToLeg(
   match: Match,
-  leg: { homeTeam: string; awayTeam: string }
+  leg: Teams,
+  aliases: AliasLookup
 ): MatchResult | null {
   const base = dbMatchToResult(match);
   if (!base) return null;
-  return alignResultToLeg(base, match, leg);
+  return alignResultToLeg(base, match, leg, aliases);
 }
 
 export async function getMatchResultForLegFromDb(leg: {
@@ -121,7 +154,7 @@ export async function getMatchResultForLegFromDb(leg: {
   const match = await findDbMatchForLeg(leg);
   if (!match) return null;
 
-  const result = alignDbMatchResultToLeg(match, leg);
+  const result = alignDbMatchResultToLeg(match, leg, await loadAliasLookup());
   if (!result) return null;
 
   if (leg.id && !leg.matchId) {

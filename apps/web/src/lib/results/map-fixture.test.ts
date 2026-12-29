@@ -89,6 +89,25 @@ describe("mapFixture", () => {
     assert.equal(r.kind === "mapped" && r.candidate.id, "3");
   });
 
+  it("does not read a Milan derby as reversed because Milan is in both names", () => {
+    for (const [inter, theirs] of [
+      ["Inter Milan", "FC Internazionale Milano"],
+      // No static alias for this spelling, so only the in-position rule helps.
+      ["Internazionale di Milano", "FC Inter Milano"],
+    ] as const) {
+      const home = mapFixture(
+        { kickoff, homeNames: [inter], awayNames: ["AC Milan"] },
+        [candidate("4", theirs, "AC Milan")]
+      );
+      assert.equal(home.kind === "mapped" && home.reversed, false, `${inter} at home`);
+      const away = mapFixture(
+        { kickoff, homeNames: ["AC Milan"], awayNames: [inter] },
+        [candidate("4", "AC Milan", theirs)]
+      );
+      assert.equal(away.kind === "mapped" && away.reversed, false, `${inter} away`);
+    }
+  });
+
   it("uses every spelling we hold (Match name + leg names)", () => {
     const r = mapFixture(
       { kickoff, homeNames: ["Czech Rep.", "Czechia"], awayNames: ["Albania"] },
