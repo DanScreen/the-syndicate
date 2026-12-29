@@ -50,6 +50,7 @@ export async function POST(request: Request) {
         unmapped: apiFootball.unmapped,
         ambiguous: apiFootball.ambiguous,
         polled: apiFootball.polled,
+        statsChecked: apiFootball.statsChecked,
         requests: apiFootball.requests,
         quotaRemaining: apiFootball.quotaRemaining,
         errors: apiFootball.errors,

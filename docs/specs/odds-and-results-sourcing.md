@@ -83,7 +83,7 @@
 
 ```mermaid
 flowchart LR
-  AF["API-Football<br/>fixtures?ids= (≤20/call)"] --> OBS[(MatchObservation)]
+  AF["API-Football<br/>fixtures?date= / ?id="] --> OBS[(MatchObservation)]
   OA["The Odds API /scores<br/>same event id as Leg.fixtureId"] --> OBS
   FD["football-data.org free<br/>12 comps"] --> OBS
   AI["AI resolver<br/>tie-break / silence only"] -.-> OBS
@@ -343,7 +343,7 @@ Bake-off candidates: TheStatsAPI Starter (100K requests/month) would comfortably
 
 Rule of thumb #2: only trials count. Probes ran locally on 22–23 Sept 2026; results are in [ODDS_PROVIDERS §7](../ODDS_PROVIDERS.md#7-september-2026-re-evaluation).
 
-- [x] Buy one month of API-Football Pro. The free plan can't see the current season. (Bought 2026-09-22.)
+- [x] Buy one month of API-Football Pro. The free plan can't query the current season by league. (Bought 2026-09-22; back on the free plan by 2026-12-29.)
 - [ ] Free keys and trials:
   - OddsPapi (250 requests/month);
   - TheStatsAPI (7 days);
@@ -374,7 +374,8 @@ Rule of thumb #2: only trials count. Probes ran locally on 22–23 Sept 2026; re
 - [x] `lib/results/providers/api-football.ts` + `lib/results/sync-api-football.ts`:
   - `fixtures?ids=` polling (≤ 20 ids per call) from KO−10 min while live (up to KO+12h), then every 15 min for 24h after FT so stats corrections land;
   - **as built:** instead of a daily fixture-list refresh per competition, unmapped Matches with locked legs trigger one `fixtures?date=` lookup per UTC date (all leagues in one call, filtered by league id) — cheaper, and only for fixtures we need;
-  - quota snapshot from `x-ratelimit-requests-remaining`, plus negative caching (`apiFootballCheckedAt`, retry hourly).
+  - quota snapshot from `x-ratelimit-requests-remaining`, plus negative caching (`apiFootballCheckedAt`, retry hourly);
+  - **changed 2026-12-29:** the account is on the free plan, which refuses `ids=`, so nothing updated after linking. Scores now come from `fixtures?date=` and corners from single `fixtures?id=` lookups, within 100 requests/day. The `ids=` polling and hourly retry above, and the budget table below, describe the Pro design — current rules: [CURRENT_STATE](../CURRENT_STATE.md), budget: [DEPLOYMENT](../DEPLOYMENT.md#api-football-results--stats).
 - [x] Refactor the football-data sync to map-then-attach observations
 - [ ] The Odds API `/scores` adapter (competitions with pending legs only) — **deferred**: two sources cover every catalogue competition, and The Odds API may be retired later (Phase 3)
 - [x] `resolveMatchConsensus()` writes the canonical `Match`. Stability, `scoreLocked` and reconcile are untouched. Terminal disagreement (`conflict`) or no 90' score (`abstain`) holds auto-settle for admin
@@ -509,7 +510,7 @@ Nothing in this spec was probed live. The research session's network egress bloc
 |---|---|
 | The Odds API plans: 500 free / 20K $30 / 100K $59 / 5M $119 / 15M $249; `/scores` 2 credits with `daysFrom` (≤ 3 days) | High (multiple sources agree) |
 | The Odds API `uk` region has no bet365 (it does have Paddy Power, Sky Bet, Virgin Bet, LiveScore Bet, …) | High |
-| API-Football: Pro $19 (7.5K/day), Ultra $29, Mega $39; free plan limited to seasons 2022–2024 | High |
+| API-Football: Pro $19 (7.5K/day), Ultra $29, Mega $39; free plan limited to seasons 2022–2024 for `league` + `season` queries, but serves current fixtures by date (yesterday–tomorrow) and by id (tested 2026-12-29) | High |
 | API-Football odds: 1–14 days pre-match, refreshed every 3h, 7-day retention; bookmaker list | Medium: bookmaker list and UK coverage **unverified** |
 | API-Football `score.fulltime` is the 90' score; `fixtures?ids=` returns up to 20 fixtures with events | Medium: confirm on an AET fixture |
 | football-data.org: Standard €49 (25 comps), Advanced €99 (50); free tier has no stats | High |

@@ -121,8 +121,8 @@ Needs `FOOTBALL_DATA_API_KEY` and/or `API_FOOTBALL_KEY` on Cloud Run (both via `
 ### API-Football (results + stats)
 
 - **Secret:** add `API_FOOTBALL_KEY` to GitHub secrets (Settings → Secrets → Actions); the next `deploy.yml` run passes it to Cloud Run. Without it, the API-Football-only competitions (League One/Two, CL qualifiers, Europa League, Carabao Cup, Nations League, FA Cup) show as **Manual settlement** in `/admin/competitions`, and corners legs aren't auto-settled.
-- **Plan:** Pro ($19/mo, 7,500 requests/day). The free plan can't see the current season.
-- **Budget per 5-min run:** one `fixtures?date=` request per new UTC date with unmapped locked legs (cached per run; unmapped Matches retry hourly), plus one `fixtures?ids=` request per 20 live / recently-finished Matches. A busy Saturday stays under ~1,000/day. The cron log line `[sync-matches] api-football …` includes the remaining daily quota.
+- **Plan:** free (100 requests/day, 10/minute). Checked 2026-12-29: `fixtures?date=` works for the current season from yesterday to tomorrow (UTC), and so does `fixtures?id=` with statistics. It refuses `fixtures?ids=` and `league` + `season` for the current season with HTTP 200 and an `errors.plan` message. Pro ($19/mo, 7,500 requests/day) needs no code change; it only adds headroom.
+- **Daily budget:** one `fixtures?date=` request refreshes every match that day, so scores cost about 60 requests on a packed Saturday (kickoffs every half hour, 11:30–20:00) however many picks there are. On top: a lookup when new Matches are linked (unmapped ones retry every 3h), and usually two `fixtures?id=` requests per match with a corners pick. Corners lookups stop when 20 requests are left; those picks wait for the next day's quota or an admin. If `quotaRemaining` in the cron log line `sync-matches: api-football …` often gets near 0, upgrade to Pro. The quota resets at 00:00 UTC, and local runs with the same key share it.
 - **Migration:** `20260923120000_match_observations` (runs in `deploy.yml` via `db:migrate:deploy`).
 
 If you previously created `sync-matches` manually, **import** it into Terraform state before apply (see Terraform README).

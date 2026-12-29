@@ -99,6 +99,39 @@ describe("resolveMatchConsensus", () => {
     assert.deepEqual([r.homeGoals, r.awayGoals], [1, 0]);
   });
 
+  it("doesn't let a stale scheduled reading hide the other feed's live score", () => {
+    const r = resolveMatchConsensus([
+      obs({ provider: "football_data", status: "IN_PLAY", homeGoalsEnd: 2, awayGoalsEnd: 1 }),
+      obs({
+        provider: "api_football",
+        status: "SCHEDULED",
+        homeGoalsEnd: null,
+        awayGoalsEnd: null,
+        homeGoals90: null,
+        awayGoals90: null,
+        observedAt: new Date(at.getTime() + 60_000),
+      }),
+    ]);
+    assert.equal(r.kind, "pending");
+    assert.equal(r.status, "IN_PLAY");
+    assert.deepEqual([r.homeGoals, r.awayGoals], [2, 1]);
+  });
+
+  it("shows the newer live score when both feeds have the match in play", () => {
+    const r = resolveMatchConsensus([
+      obs({ provider: "api_football", status: "IN_PLAY", homeGoalsEnd: 0, awayGoalsEnd: 0 }),
+      obs({
+        provider: "football_data",
+        status: "PAUSED",
+        homeGoalsEnd: 1,
+        awayGoalsEnd: 0,
+        observedAt: new Date(at.getTime() + 60_000),
+      }),
+    ]);
+    assert.equal(r.status, "PAUSED");
+    assert.deepEqual([r.homeGoals, r.awayGoals], [1, 0]);
+  });
+
   it("is pending with no observations", () => {
     assert.equal(resolveMatchConsensus([]).kind, "pending");
   });

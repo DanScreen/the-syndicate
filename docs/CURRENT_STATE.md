@@ -303,19 +303,20 @@ Spec: [specs/odds-and-results-sourcing.md](./specs/odds-and-results-sourcing.md)
 
 1. **Link legs to Matches** — `ensureMatchesForLockedLegs()` gives every pending leg in a locked/settled round a `Match` (adopting one football-data created, by competition + kickoff ±3h + team names, or creating one keyed by `externalOddsId`). Names are compared with `teamNamesMatch()` (substring, `&`/`and`, accents, static aliases), then with `mapFixture()`, which adds learned `TeamAlias` rows and can identify a fixture from one known team, learning the other's spelling. `alignResultToLeg()` repeats the same steps when it reads the score, so a leg that links can also settle. A miss leaves the pick on a duplicate `Match` with no result: if neither team is recognised, add the spelling to `STATIC_ALIAS_GROUPS` in `team-names.ts`. Outrights are skipped.
 2. **football-data.org** (`syncAllCompetitionMatches`, free-tier codes only) — maps each fixture to a Match by `externalDataId`, else by kickoff + team names (`mapFixture`), else creates one; records an observation.
-3. **API-Football** (`syncApiFootballResults`) — for Matches with locked legs and no API-Football observation: one `fixtures?date=` lookup per UTC date (all leagues, filtered by `apiFootballLeagueId`), `mapFixture` against kickoff ±3h + team names (static aliases e.g. Türkiye/Turkey, learned `TeamAlias` rows; ambiguous → no guess). Unmapped Matches retry hourly (`apiFootballCheckedAt`). Mapped fixtures are polled with `fixtures?ids=` (≤20 per request, includes statistics) from KO−10 min until finished, then every 15 min for 24h so stats corrections land.
+3. **API-Football** (`syncApiFootballResults`) — for Matches with locked legs, kicking off yesterday to tomorrow (UTC), and no API-Football observation: one `fixtures?date=` lookup per UTC date (all leagues, filtered by `apiFootballLeagueId`), `mapFixture` against kickoff ±3h + team names (static aliases e.g. Türkiye/Turkey, learned `TeamAlias` rows; ambiguous → no guess). Unmapped Matches retry every 3h (`apiFootballCheckedAt`). Scores then refresh a day at a time from the same `fixtures?date=` lookup, whenever any match on that date is due (`pollIntervalMs`): at KO−10 min, every 30 min in play, every 10 min from KO+105 min until 30 min after FT, then easing off over 24h. A fixture missing from its date (moved) is fetched with `fixtures?id=`. Date lookups have no statistics, so finished matches with a pending **corners** pick get `fixtures?id=` lookups: one at FT and one just before corners settle (`MatchObservation.statsCheckedAt`), or hourly for 6h while corners are missing.
 4. **Consensus** (`resolveMatchConsensus` → `applyMatchConsensus`) writes `Match`:
    - `agreed` — all terminal feeds match on status + 90' score.
    - `single` — one terminal feed (the other is missing or still live) → settles normally.
    - `conflict` — terminal feeds disagree (score, or FINISHED vs POSTPONED) → Match score untouched, auto-settle **held**; amber warning in `/admin/results`.
    - `abstain` — no feed can give a 90' score (e.g. extra time without a regulation split) → held likewise.
    - Admin override (`scoreLocked`) always wins and releases a hold.
+   - Before any feed is terminal, the live score shown comes from a feed that has the match in play, newest reading first.
    Half-time, `wentToExtraTime` and `stats` (corners / yellow / red, API-Football only) are also written; `statsStableSince` resets whenever stats change.
 5. **Corners markets** (`corners_1x2`, `corners_over_under_*`, `corners_handicap_*`, `team_corners__*`) settle from `Match.stats.corners` once the result is confirmed **and** stats have been unchanged for `STATS_CONFIRMATION_MS` (2h). Extra-time matches, missing stats and unmatched team-corners slugs stay pending for admin (bookmakers settle corners on 90', our stats cover the whole match). Cards and `to_qualify` legs remain admin-settled.
 
 `/admin/results` shows each Match's per-source readings (status, 90' score, final/AET, corners, last change) plus "sources agree" / "went to extra time" tags. `/admin/competitions` shows each competition's active results feeds.
 
-**API-Football budget:** Pro plan 7,500 requests/day. Typical matchday: one date lookup per new date + one request per 20 live/recently-finished Matches every 5 min — well under 1,000/day. Last seen remaining quota is logged by the cron and returned as `apiFootball.quotaRemaining`.
+**API-Football budget:** free plan, 100 requests/day — see [DEPLOYMENT.md](./DEPLOYMENT.md#api-football-results--stats). Corners lookups stop when 20 are left, so scores keep going. Last seen remaining quota is logged by the cron and returned as `apiFootball.quotaRemaining`.
 
 ## Settlement
 
@@ -369,7 +370,7 @@ A **reopened** round only accepts swaps: `POST /api/legs` returns 409 and `DELET
 
 **Called-off matches can't be picked.** The odds cache keeps listing a postponed match at its original kickoff, so `calledOffFixtureIds()` (`apps/web/src/lib/results/called-off-fixtures.ts`) matches fixtures to `Match` rows (by Odds API id, or teams on the kickoff day) with a void status. `GET /api/fixtures` hides them, and `POST /api/legs` / `PATCH /api/legs/[id]` refuse them with 409, including swapping a void pick to another market on its own postponed match (the one-pick-per-fixture check skips the pick being edited). Otherwise the new pick would go void again after the acca was priced with it. `PATCH` also returns 403 on a locked acca whose picks are all void (it settles at 1.00), and a reprice that fails restores the old pick's outcome as well as the pick.
 
-Void is **sticky**: settlement and reconcile keep a void leg void when its match is later rescheduled for another day (`resolveRoundOutcomes`, `reconcileMatchLegOutcomes`). Postponements are only seen as fast as the feeds report them: football-data.org covers open rounds, while API-Football (League One/Two) polls only locked rounds from 10 minutes before kickoff. Covered by `void-postponed-legs.test.ts` and `called-off-fixtures.test.ts` (require local PostgreSQL), `packages/shared/src/scoring.test.ts` and the void tests in `round-view.test.ts` / `legs-quota.test.ts`.
+Void is **sticky**: settlement and reconcile keep a void leg void when its match is later rescheduled for another day (`resolveRoundOutcomes`, `reconcileMatchLegOutcomes`). Postponements are only seen as fast as the feeds report them: football-data.org covers open rounds, while API-Football (League One/Two) covers only locked rounds: when the match is first linked, then from 10 minutes before kickoff (sooner if another match that day is polled). Covered by `void-postponed-legs.test.ts` and `called-off-fixtures.test.ts` (require local PostgreSQL), `packages/shared/src/scoring.test.ts` and the void tests in `round-view.test.ts` / `legs-quota.test.ts`.
 
 ### Cron (internal)
 
@@ -399,7 +400,7 @@ Void is **sticky**: settlement and reconcile keep a void leg void when its match
 | `apps/web/src/lib/results/reconcile-match-legs.ts` | Feed score → leg outcome reconciliation (cron + admin override) |
 | `apps/web/src/lib/results/override-match-score.ts` | Admin override + lock; delegates re-resolution to reconcile |
 | `apps/web/src/lib/results/sync-matches.ts` | football-data.org → observations; maps fixtures onto existing Matches |
-| `apps/web/src/lib/results/sync-api-football.ts` | API-Football mapping (date lookups) + polling (ids) → observations |
+| `apps/web/src/lib/results/sync-api-football.ts` | API-Football mapping + scores (date lookups) and corners (single-fixture lookups) → observations |
 | `apps/web/src/lib/results/providers/api-football.ts` | API-Football client, status map, 90' score + stats reading |
 | `apps/web/src/lib/results/ensure-leg-matches.ts` | Link pending locked legs to a `Match` (adopt or create) |
 | `apps/web/src/lib/results/observations.ts` | `recordObservation` / `applyMatchConsensus` (respects `scoreLocked`; stamps `finishedAt` / `scoreStableSince` / `statsStableSince`) |
@@ -714,7 +715,7 @@ Hero with an animated example acca in a phone frame (`acca-hero.tsx`; static und
 
 ## Known limitations
 
-1. **Results coverage:** Free-tier football-data.org competitions have two sources (consensus); League One, League Two, CL Qualification, Europa League, Carabao Cup, Nations League and FA Cup have **API-Football only** — without `API_FOOTBALL_KEY` they fall back to manual settlement in `/admin/settlement`. A single source still settles (`single`), so a wrong API-Football score on those competitions is caught only by the 24h reconcile or an admin. Cards and `to_qualify` legs, and corners legs on extra-time matches, are always admin-settled. Legs placed before this shipped have no `Match` until the next cron links them. EPL/Championship may be empty off-season.
+1. **Results coverage:** Free-tier football-data.org competitions have two sources (consensus); League One, League Two, CL Qualification, Europa League, Carabao Cup, Nations League and FA Cup have **API-Football only** — without `API_FOOTBALL_KEY` they fall back to manual settlement in `/admin/settlement`. A single source still settles (`single`), so a wrong API-Football score on those competitions is caught only by the 24h reconcile or an admin. Their live scores can be up to 30 min old (API-Football free plan). Cards and `to_qualify` legs, and corners legs on extra-time matches, are always admin-settled. Legs placed before this shipped have no `Match` until the next cron links them. EPL/Championship may be empty off-season.
 2. **Settlement is system-only** — auto-settle runs after match sync (every 5 min); leg outcomes are written provisionally at the first FINISHED reading and rounds settle once that score has been stable for 15 min (or immediately after an admin score lock), with automatic reconciliation for 24h if the feed later corrects the score; round settles when **any leg loses** or **all legs are won/void**. Remaining legs on an early loss keep resolving via `applyDeferredLegOutcome()`. Owners cannot settle (routes removed July 2026). Overlapping settle attempts are safe — transactional, exactly-once via an atomic `locked → settled` claim (see [Settlement](#settlement)). Rounds the system cannot resolve are handled by admins via the **settlement queue** (`/admin/settlement`) — pending legs 3h+ after kickoff (including leftovers after early settle) are flagged for intervention. Wrong FT scores: usually self-heal via reconcile; escape hatch is **Admin → Results** to override and lock, or correct individual outcomes.
 3. **Email** requires Resend setup (`RESEND_API_KEY`, `EMAIL_FROM`); notifications are skipped if unset, but **verification links are required in production** — without Resend, new and existing users are stuck at `/verify-email`.
 4. **Auto-settle requires synced `Match` rows** — 5-min cron or manual `POST /api/internal/sync-matches`.
@@ -734,7 +735,7 @@ Hero with an animated example acca in a phone frame (`acca-hero.tsx`; static und
 
 - [x] `ODDS_API_KEY` in GitHub secrets
 - [x] `FOOTBALL_DATA_API_KEY` in GitHub secrets
-- [ ] `API_FOOTBALL_KEY` in GitHub secrets (Pro plan; passed to Cloud Run by `deploy.yml`)
+- [ ] `API_FOOTBALL_KEY` in GitHub secrets (free plan is enough; passed to Cloud Run by `deploy.yml`)
 - [x] `CRON_SECRET` in Secret Manager + Cloud Scheduler jobs (`sync-matches`, `warm-odds-cache`) via Terraform
 - [x] `NEXTAUTH_URL=https://www.tikiacca.com`
 - [x] Cloudflare Worker + www redirect configured

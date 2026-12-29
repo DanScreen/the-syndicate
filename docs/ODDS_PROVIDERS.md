@@ -400,7 +400,7 @@ Anything was in scope: scraping, AI, search engines.
 
 | Finding | Consequence |
 |---|---|
-| **API-Football**. Pricing: Pro $19/month (7,500 requests/day); the free plan serves seasons 2022–2024 only. Coverage: 1,200+ competitions including League One/Two, FA Cup, EFL Cup and UEFA's second and third tiers. Data: 90' score split from extra time, statistics (corners, cards), events (card type incl. second yellow, goals), live scores. Odds from ~15–20 bookmakers incl. bet365, refreshed every 3h | Best-value results source by far; odds depth comes bundled |
+| **API-Football**. Pricing: Pro $19/month (7,500 requests/day); the free plan (100 requests/day) limits league queries to seasons 2022–2024, but serves current fixtures by date (yesterday–tomorrow) and by id. Coverage: 1,200+ competitions including League One/Two, FA Cup, EFL Cup and UEFA's second and third tiers. Data: 90' score split from extra time, statistics (corners, cards), events (card type incl. second yellow, goals), live scores. Odds from ~15–20 bookmakers incl. bet365, refreshed every 3h | Best-value results source by far; odds depth comes bundled |
 | The Odds API has `/scores` (2 credits with `daysFrom` ≤ 3), keyed by the **same event id** our legs store | Zero-fuzz second opinion on results. `Match.externalOddsId` (unused today) is the join |
 | football-data.org paid: Standard €49 (25 competitions), Advanced €99 (50); stats are an add-on | Poor value next to API-Football |
 | Smarkets API: £150 activation; no redistribution without written approval | Not usable |

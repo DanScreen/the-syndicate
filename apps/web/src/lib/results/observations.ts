@@ -80,18 +80,24 @@ export async function recordObservation(input: {
   externalId: string;
   reversed: boolean;
   reading: ProviderReading;
+  /** The lookup doesn't carry stats: keep the stored ones instead of clearing them. */
+  keepStats?: boolean;
+  /** Set when this reading came from a lookup that does carry stats. */
+  statsCheckedAt?: Date;
   now?: Date;
   /** Preloaded row (null = known absent); omitted → looked up. */
   existing?: MatchObservation | null;
 }): Promise<{ changed: boolean }> {
   const now = input.now ?? new Date();
-  const reading = orientReading(input.reading, input.reversed);
   const existing =
     input.existing !== undefined
       ? input.existing
       : await prisma.matchObservation.findUnique({
           where: { matchId_provider: { matchId: input.matchId, provider: input.provider } },
         });
+  const reading = { ...orientReading(input.reading, input.reversed) };
+  // Stored stats are already in the Match's orientation.
+  if (input.keepStats) reading.stats = (existing?.stats as ObservedStats | null) ?? null;
 
   const fields = {
     externalId: input.externalId,
@@ -106,6 +112,7 @@ export async function recordObservation(input: {
     extraTime: reading.extraTime,
     stats: reading.stats ? (reading.stats as Prisma.InputJsonValue) : Prisma.DbNull,
     observedAt: now,
+    ...(input.statsCheckedAt ? { statsCheckedAt: input.statsCheckedAt } : {}),
   };
 
   if (!existing) {
