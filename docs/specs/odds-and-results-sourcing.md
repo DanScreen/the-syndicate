@@ -369,7 +369,7 @@ Rule of thumb #2: only trials count. Probes ran locally on 22–23 Sept 2026; re
 ### Phase 1: results v2 (removes manual settlement)
 
 - [x] Migration: `MatchObservation`, `TeamAlias` (§7) — `20260923120000_match_observations`; also adds `Match.resultSource`, `homeGoalsHt`/`awayGoalsHt`, `wentToExtraTime`, `stats`, `statsStableSince`, `apiFootballCheckedAt`
-- [x] Legs get a `Match` by `externalOddsId = fixtureId` (§3.2). **As built:** done by the cron at lock (`ensureMatchesForLockedLegs`), not at leg create/edit — only locked legs need a result, and it avoids a write on every pick change. Adopts a football-data Match (competition + kickoff ±3h + team names) before creating one
+- [x] Legs get a `Match` by `externalOddsId = fixtureId` (§3.2). **As built:** done by the cron at lock (`ensureMatchesForLockedLegs`), not at leg create/edit — only locked legs need a result, and it avoids a write on every pick change. Adopts a football-data Match (competition + kickoff ±3h + team names, via `teamNamesMatch()` then `mapFixture()`) before creating one
 - [x] `apiFootballLeagueId` on the catalogue
 - [x] `lib/results/providers/api-football.ts` + `lib/results/sync-api-football.ts`:
   - `fixtures?ids=` polling (≤ 20 ids per call) from KO−10 min while live (up to KO+12h), then every 15 min for 24h after FT so stats corrections land;

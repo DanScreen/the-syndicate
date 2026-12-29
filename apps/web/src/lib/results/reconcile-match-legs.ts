@@ -9,6 +9,7 @@ import {
   isLegOrientationReversed,
 } from "@/lib/results/football-data";
 import { isResultHeldForReview } from "@/lib/results/result-confirmation";
+import { loadAliasLookup } from "@/lib/results/team-alias-store";
 import { prisma } from "@tiki-acca/database";
 import { RESULT_RECONCILE_MS, type LegOutcome } from "@tiki-acca/shared";
 import type { Leg, Match, Round } from "@prisma/client";
@@ -101,6 +102,7 @@ export async function reconcileMatchLegOutcomes(
   for (const leg of match.legs) byId.set(leg.id, leg);
   for (const leg of unlinked) byId.set(leg.id, leg);
   const uniqueLegs = [...byId.values()];
+  const aliases = await loadAliasLookup();
 
   let legsCorrected = 0;
   let legsResolved = 0;
@@ -113,7 +115,7 @@ export async function reconcileMatchLegOutcomes(
 
     const base = dbMatchToResult(match);
     if (!base) continue;
-    const aligned = alignResultToLeg(base, match, leg);
+    const aligned = alignResultToLeg(base, match, leg, aliases);
     if (!aligned) continue;
 
     const outcome = resolveLegOutcome(

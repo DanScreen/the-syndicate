@@ -44,9 +44,9 @@ export function teamNamesMatch(a: string, b: string): boolean {
   const nb = normalizeTeamName(b);
   if (na === nb) return true;
   if (na.includes(nb) || nb.includes(na)) return true;
-  // "Brighton & Hove Albion FC" vs "Brighton and Hove Albion", accents, known
-  // aliases. Must accept every exact match mapFixture() does, or a leg gets a
-  // second Match that never receives the result.
+  // "Brighton & Hove Albion FC" vs "Brighton and Hove Albion", accents, static
+  // aliases. Learned TeamAlias rows are not consulted here — linking a leg and
+  // reading its score back fall back to mapFixture() for those.
   if (teamsEquivalent(a, b)) return true;
 
   for (const aliases of Object.values(TEAM_ALIASES)) {

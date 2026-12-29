@@ -3,8 +3,9 @@
  * API, football-data.org and API-Football (docs/specs/odds-and-results-sourcing.md §3.2).
  *
  * Stricter than `teamNamesMatch()` in football-data.ts: that one allows any
- * substring (so "Ireland" ≈ "Northern Ireland"), which is fine for joining a
- * leg to a match on the same day but not for a first-time mapping.
+ * substring (so "Ireland" ≈ "Northern Ireland"). That is tolerable for joining a
+ * leg to one of our own Matches (same competition and kickoff, both sides must
+ * match), but not for mapping a provider's fixture list.
  */
 
 /** Club-type tokens that providers add or drop ("Arsenal FC", "AFC Bournemouth"). */
@@ -13,8 +14,10 @@ const NOISE_TOKENS = new Set(["fc", "afc", "cf", "sc", "ac", "the", "and"]);
 /**
  * Names known to differ between providers. Each group is one team; entries are
  * normalised with `canonicalTeamName()`. Seeded from the 2026-09 probe (Nations
- * League) plus well-known English short names. Anything else is auto-learned
- * into `TeamAlias` when a fixture maps unambiguously on the other side.
+ * League) plus well-known club names whose spellings share no substring — two of
+ * those can meet, and then neither side identifies the fixture. Anything else is
+ * auto-learned into `TeamAlias` when a fixture maps unambiguously on the other
+ * side.
  */
 const STATIC_ALIAS_GROUPS: string[][] = [
   ["republicofireland", "repofireland", "ireland"],
@@ -39,7 +42,18 @@ const STATIC_ALIAS_GROUPS: string[][] = [
   ["westbromwichalbion", "westbrom"],
   ["leedsunited", "leeds"],
   ["leicestercity", "leicester"],
-  ["inter", "internazionale", "intermilan"],
+  ["inter", "internazionale", "intermilan", "internazionalemilano"],
+  ["bayernmunich", "bayernmunchen", "bayern"],
+  ["bayerleverkusen", "bayer04leverkusen", "leverkusen"],
+  ["hoffenheim", "tsghoffenheim", "tsg1899hoffenheim"],
+  ["koln", "1koln", "cologne"],
+  ["atleticomadrid", "clubatleticodemadrid", "atlmadrid"],
+  ["athleticbilbao", "athleticclub"],
+  ["celtavigo", "rcceltadevigo", "celta"],
+  ["lens", "rclens", "racingclubdelens"],
+  ["rennes", "staderennais", "staderennais1901"],
+  ["sportinglisbon", "sportingclubedeportugal", "sportingcp"],
+  ["atleticomineiro", "camineiro"],
 ];
 
 const STATIC_ALIAS_INDEX = new Map<string, number>();
