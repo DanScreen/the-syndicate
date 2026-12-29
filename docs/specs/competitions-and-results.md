@@ -131,7 +131,7 @@ flowchart LR
   Leg --> Resolve
 ```
 
-- Ingest: football-data `GET /v4/competitions/{code}/matches` (cache bypassed on cron sync); API-Football `fixtures?date=` to map Matches with locked legs, then `fixtures?ids=` (≤20) to poll them with statistics.
+- Ingest: football-data `GET /v4/competitions/{code}/matches` (cache bypassed on cron sync); API-Football `fixtures?date=` to map Matches with locked legs and refresh their scores, and `fixtures?id=` for corners.
 - Consensus: `agreed` / `single` settle; `conflict` / `abstain` hold for `/admin/results`. Corners legs settle from `Match.stats` once stable for 2h. Details: [CURRENT_STATE — Results sources](../CURRENT_STATE.md#results-sources-consensus).
 - Settle: read `Match` table — one result per fixture, shared across all groups; no per-group API calls at settle time.
 - Endpoint: `POST /api/internal/sync-matches` (Bearer `CRON_SECRET`). Logs pending settle reasons to Cloud Run stdout.

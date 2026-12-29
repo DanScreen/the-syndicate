@@ -4,13 +4,14 @@ import type { ProviderReading } from "@/lib/results/observations";
 /**
  * API-Football v3 (api-sports.io) results client. Read-only; used for
  * results + stats consensus (docs/specs/odds-and-results-sourcing.md).
- * Quota: Pro plan 7,500 requests/day — see API_FOOTBALL_* notes in DEPLOYMENT.md.
+ *
+ * Runs on the free plan: 100 requests/day, 10/minute. That plan refuses
+ * `fixtures?ids=`, `league` + `season` for the current season, and dates outside
+ * yesterday–tomorrow (UTC), so only `date=` and single `id=` lookups are used.
+ * Budget: docs/DEPLOYMENT.md § API-Football.
  */
 
 const API_BASE = "https://v3.football.api-sports.io";
-
-/** `fixtures?ids=` accepts at most 20 ids per request. */
-export const API_FOOTBALL_IDS_PER_REQUEST = 20;
 
 type Pair = { home: number | null; away: number | null };
 
@@ -32,7 +33,7 @@ export type ApiFootballFixture = {
     extratime?: Pair;
     penalty?: Pair;
   };
-  /** Present on `fixtures?ids=` responses. */
+  /** Only on `fixtures?id=` responses; `fixtures?date=` leaves it out. */
   statistics?: {
     team: { id: number };
     statistics: { type: string; value: number | string | null }[];
@@ -137,10 +138,17 @@ export function apiFootballReading(fixture: ApiFootballFixture): ProviderReading
   };
 }
 
-export type ApiFootballQuota = { remaining: number | null };
+export type ApiFootballQuota = { remaining: number | null; seenAt: Date | null };
 
 /** Last seen `x-ratelimit-requests-remaining` (daily), for logs / admin. */
-export const apiFootballQuota: ApiFootballQuota = { remaining: null };
+export const apiFootballQuota: ApiFootballQuota = { remaining: null, seenAt: null };
+
+/** Requests left today, or null when unknown (nothing seen since the 00:00 UTC reset). */
+export function apiFootballRequestsLeft(now: Date = new Date()): number | null {
+  const { remaining, seenAt } = apiFootballQuota;
+  if (!seenAt || seenAt.toISOString().slice(0, 10) !== now.toISOString().slice(0, 10)) return null;
+  return remaining;
+}
 
 export function isApiFootballConfigured(): boolean {
   return Boolean(process.env.API_FOOTBALL_KEY);
@@ -171,6 +179,7 @@ async function apiFootballGet(
   const remaining = res.headers.get("x-ratelimit-requests-remaining");
   if (remaining !== null && Number.isFinite(Number(remaining))) {
     apiFootballQuota.remaining = Number(remaining);
+    apiFootballQuota.seenAt = new Date();
   }
 
   if (!res.ok) {
@@ -185,19 +194,12 @@ async function apiFootballGet(
   return body.response ?? [];
 }
 
-/** Every fixture on a UTC date (all leagues, ~1MB) — filter by league client-side. */
+/** Every fixture on a UTC date (all leagues, ~1MB, no statistics) — filter client-side. */
 export function fetchApiFootballFixturesByDate(date: string): Promise<ApiFootballFixture[]> {
   return apiFootballGet("fixtures", { date });
 }
 
-/** Full fixtures (incl. statistics) by id, ≤20 per request. */
-export async function fetchApiFootballFixturesByIds(
-  ids: number[]
-): Promise<ApiFootballFixture[]> {
-  const out: ApiFootballFixture[] = [];
-  for (let i = 0; i < ids.length; i += API_FOOTBALL_IDS_PER_REQUEST) {
-    const chunk = ids.slice(i, i + API_FOOTBALL_IDS_PER_REQUEST);
-    out.push(...(await apiFootballGet("fixtures", { ids: chunk.join("-") })));
-  }
-  return out;
+/** One fixture with its statistics; null when the provider doesn't know the id. */
+export async function fetchApiFootballFixtureById(id: string): Promise<ApiFootballFixture | null> {
+  return (await apiFootballGet("fixtures", { id }))[0] ?? null;
 }

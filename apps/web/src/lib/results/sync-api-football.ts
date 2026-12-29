@@ -2,46 +2,62 @@ import {
   isLegOrientationDirect,
   isLegOrientationReversed,
 } from "@/lib/results/football-data";
+import type { ObservedStats } from "@/lib/results/consensus";
 import { isTerminalMatchStatus } from "@/lib/results/result-confirmation";
 import { mapFixture, MAPPING_KICKOFF_WINDOW_MS } from "@/lib/results/map-fixture";
 import { applyMatchConsensus, recordObservation } from "@/lib/results/observations";
 import {
   apiFootballQuota,
   apiFootballReading,
+  apiFootballRequestsLeft,
   fetchApiFootballFixturesByDate,
-  fetchApiFootballFixturesByIds,
+  fetchApiFootballFixtureById,
   type ApiFootballFixture,
 } from "@/lib/results/providers/api-football";
 import { getCompetitionsNeedingResults } from "@/lib/results/sync-matches";
 import { loadAliasLookup, recordLearnedAlias } from "@/lib/results/team-alias-store";
 import { prisma } from "@tiki-acca/database";
+import type { MatchObservation } from "@prisma/client";
+import { STATS_CONFIRMATION_MS } from "@tiki-acca/shared";
 
 const PROVIDER = "api_football";
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Retry an unmapped match at most hourly (each date lookup is ~1MB). */
-export const API_FOOTBALL_MAPPING_RETRY_MS = HOUR_MS;
-/** Map matches kicking off from 3 days ago up to 2 days ahead. */
-const MAPPING_LOOKBACK_MS = 3 * DAY_MS;
-const MAPPING_LOOKAHEAD_MS = 2 * DAY_MS;
-/** Poll live from 10 minutes before kickoff until 12 hours after. */
-const LIVE_POLL_BEFORE_MS = 10 * 60 * 1000;
-const LIVE_POLL_AFTER_MS = 12 * HOUR_MS;
-/** After FT keep polling every 15 minutes for 24h (late score / stats corrections). */
-const FINISHED_POLL_INTERVAL_MS = 15 * 60 * 1000;
-const FINISHED_POLL_WINDOW_MS = DAY_MS;
+/** Retry an unmapped match every 3 hours; each retry costs a date lookup. */
+export const API_FOOTBALL_MAPPING_RETRY_MS = 3 * HOUR_MS;
+
+/** Start checking for full time once a match could be over. */
+const FULL_TIME_CHECK_MS = 105 * MINUTE_MS;
+/** The cron runs every 5 minutes, a few seconds either way. */
+const CRON_JITTER_MS = MINUTE_MS;
+
+/** Corners aren't in date lookups, so they cost one request per match. */
+const STATS_LOOKUPS_PER_RUN = 5;
+/** Keep this many of the day's requests for scores, which every pick needs. */
+export const API_FOOTBALL_SCORE_RESERVE = 20;
+/** Re-read corners just before they settle, so a correction restarts the wait. */
+const STATS_RECHECK_MS = STATS_CONFIRMATION_MS - 10 * MINUTE_MS;
+const STATS_MISSING_RETRY_MS = HOUR_MS;
+const STATS_MISSING_WINDOW_MS = 6 * HOUR_MS;
 
 export type ApiFootballSyncResult = {
   mapped: number;
   unmapped: number;
   ambiguous: number;
   polled: number;
+  /** Single-fixture lookups made for corners. */
+  statsChecked: number;
   requests: number;
   scoreChangedMatchIds: string[];
   quotaRemaining: number | null;
   errors: string[];
 };
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
 
 function utcDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -55,38 +71,102 @@ export function mappingDates(kickoff: Date): string[] {
   return [...dates];
 }
 
+/** UTC dates the free plan will serve: yesterday, today and tomorrow. */
+export function availableDates(now: Date): string[] {
+  return [-DAY_MS, 0, DAY_MS].map((offset) => utcDate(new Date(now.getTime() + offset)));
+}
+
+/**
+ * How often a match needs a fresh score right now; null = not at all.
+ * Any match on a date refreshes every match on it, so these overlap cheaply.
+ */
+export function pollIntervalMs(
+  obs: { status: string; observedAt: Date },
+  match: { kickoff: Date; finishedAt: Date | null },
+  now: Date
+): number | null {
+  if (!isTerminalMatchStatus(obs.status)) {
+    const sinceKickoff = now.getTime() - match.kickoff.getTime();
+    if (sinceKickoff < -10 * MINUTE_MS) return null;
+    // Long overdue: called off, or the feed was down. Keep an occasional eye on it.
+    if (sinceKickoff > 12 * HOUR_MS) return 6 * HOUR_MS;
+    if (sinceKickoff > 4 * HOUR_MS) return HOUR_MS;
+    const couldBeOver = sinceKickoff >= FULL_TIME_CHECK_MS && obs.status !== "SCHEDULED";
+    return couldBeOver ? 10 * MINUTE_MS : 30 * MINUTE_MS;
+  }
+  // Re-read before RESULT_CONFIRMATION_MS is up, then watch for late corrections.
+  const sinceFinish = now.getTime() - (match.finishedAt ?? obs.observedAt).getTime();
+  if (sinceFinish > DAY_MS) return null;
+  if (sinceFinish < 30 * MINUTE_MS) return 10 * MINUTE_MS;
+  return sinceFinish < 4 * HOUR_MS ? HOUR_MS : 6 * HOUR_MS;
+}
+
 /** Should a mapped match be polled on this run? */
 export function shouldPollObservation(
   obs: { status: string; observedAt: Date },
   match: { kickoff: Date; finishedAt: Date | null },
   now: Date
 ): boolean {
-  if (!isTerminalMatchStatus(obs.status)) {
-    const t = now.getTime();
-    return (
-      t >= match.kickoff.getTime() - LIVE_POLL_BEFORE_MS &&
-      t <= match.kickoff.getTime() + LIVE_POLL_AFTER_MS
-    );
-  }
-  const finishedAt = match.finishedAt ?? obs.observedAt;
+  const interval = pollIntervalMs(obs, match, now);
   return (
-    now.getTime() - finishedAt.getTime() <= FINISHED_POLL_WINDOW_MS &&
-    now.getTime() - obs.observedAt.getTime() >= FINISHED_POLL_INTERVAL_MS
+    interval !== null && now.getTime() - obs.observedAt.getTime() >= interval - CRON_JITTER_MS
   );
+}
+
+/** Should a finished match with an unsettled corners pick have its stats looked up? */
+export function shouldCheckStats(
+  obs: { stats: unknown; statsCheckedAt: Date | null; observedAt: Date },
+  match: { finishedAt: Date | null; statsStableSince: Date | null },
+  now: Date
+): boolean {
+  const checkedAt = obs.statsCheckedAt?.getTime();
+  if (checkedAt === undefined) return true;
+  const t = now.getTime();
+  if ((obs.stats as ObservedStats | null)?.corners && match.statsStableSince) {
+    const recheckAt = match.statsStableSince.getTime() + STATS_RECHECK_MS;
+    return t >= recheckAt && checkedAt < recheckAt;
+  }
+  const finishedAt = (match.finishedAt ?? obs.observedAt).getTime();
+  return (
+    t - finishedAt <= STATS_MISSING_WINDOW_MS &&
+    t - checkedAt >= STATS_MISSING_RETRY_MS - CRON_JITTER_MS
+  );
+}
+
+/** One date lookup per run, shared by mapping and polling. Null = the lookup failed. */
+type FixturesOn = (date: string) => Promise<ApiFootballFixture[] | null>;
+
+function dateLookup(result: ApiFootballSyncResult): FixturesOn {
+  const byDate = new Map<string, ApiFootballFixture[] | null>();
+  return async (date) => {
+    const cached = byDate.get(date);
+    if (cached !== undefined) return cached;
+    result.requests++;
+    let fixtures: ApiFootballFixture[] | null = null;
+    try {
+      fixtures = await fetchApiFootballFixturesByDate(date);
+    } catch (err) {
+      result.errors.push(`date ${date}: ${errorMessage(err)}`);
+    }
+    byDate.set(date, fixtures);
+    return fixtures;
+  };
 }
 
 async function mapUnmappedMatches(
   leagueByCompetition: Map<string, number>,
+  fixturesOn: FixturesOn,
   now: Date,
   result: ApiFootballSyncResult
 ): Promise<void> {
+  const dates = availableDates(now);
   const targets = await prisma.match.findMany({
     where: {
       competitionId: { in: [...leagueByCompetition.keys()] },
       scoreLocked: false,
       kickoff: {
-        gte: new Date(now.getTime() - MAPPING_LOOKBACK_MS),
-        lte: new Date(now.getTime() + MAPPING_LOOKAHEAD_MS),
+        gte: new Date(`${dates[0]}T00:00:00.000Z`),
+        lte: new Date(`${dates[2]}T23:59:59.999Z`),
       },
       legs: { some: { round: { status: { in: ["locked", "settled"] } } } },
       observations: { none: { provider: PROVIDER } },
@@ -101,16 +181,6 @@ async function mapUnmappedMatches(
   if (targets.length === 0) return;
 
   const aliases = await loadAliasLookup();
-  const byDate = new Map<string, ApiFootballFixture[]>();
-  async function fixturesOn(date: string): Promise<ApiFootballFixture[]> {
-    const cached = byDate.get(date);
-    if (cached) return cached;
-    result.requests++;
-    const fixtures = await fetchApiFootballFixturesByDate(date);
-    byDate.set(date, fixtures);
-    return fixtures;
-  }
-
   const taken = new Set(
     (
       await prisma.matchObservation.findMany({
@@ -137,9 +207,15 @@ async function mapUnmappedMatches(
     }
 
     const pool: ApiFootballFixture[] = [];
+    let lookupFailed = false;
     for (const date of mappingDates(match.kickoff)) {
-      pool.push(...(await fixturesOn(date)).filter((f) => f.league.id === leagueId));
+      if (!dates.includes(date)) continue;
+      const fixtures = await fixturesOn(date);
+      if (fixtures) pool.push(...fixtures.filter((f) => f.league.id === leagueId));
+      else lookupFailed = true;
     }
+    // Not a miss: leave it for the next run rather than the 3-hour retry.
+    if (lookupFailed) continue;
     const candidates = pool
       .filter((f) => !taken.has(String(f.fixture.id)))
       .map((f) => ({
@@ -189,52 +265,135 @@ async function mapUnmappedMatches(
   }
 }
 
-async function pollMappedMatches(now: Date, result: ApiFootballSyncResult): Promise<void> {
+async function pollMappedMatches(
+  fixturesOn: FixturesOn,
+  now: Date,
+  result: ApiFootballSyncResult
+): Promise<void> {
+  const dates = availableDates(now);
   const observations = await prisma.matchObservation.findMany({
     where: {
       provider: PROVIDER,
       match: {
+        scoreLocked: false,
         kickoff: {
-          gte: new Date(now.getTime() - MAPPING_LOOKBACK_MS),
-          lte: new Date(now.getTime() + LIVE_POLL_BEFORE_MS),
+          gte: new Date(`${dates[0]}T00:00:00.000Z`),
+          lte: new Date(`${dates[2]}T23:59:59.999Z`),
         },
       },
     },
     include: { match: { select: { kickoff: true, finishedAt: true } } },
   });
 
-  const due = observations.filter((obs) => shouldPollObservation(obs, obs.match, now));
-  if (due.length === 0) return;
+  const due = new Set(observations.filter((obs) => shouldPollObservation(obs, obs.match, now)));
+  const dueDates = new Set([...due].map((obs) => utcDate(obs.match.kickoff)));
 
-  const ids = due.map((obs) => Number(obs.externalId)).filter(Number.isFinite);
-  result.requests += Math.ceil(ids.length / 20);
-  const fixtures = await fetchApiFootballFixturesByIds(ids);
-  const byId = new Map(fixtures.map((f) => [String(f.fixture.id), f]));
+  for (const date of dueDates) {
+    const fixtures = await fixturesOn(date);
+    if (!fixtures) continue;
+    const byId = new Map(fixtures.map((f) => [String(f.fixture.id), f]));
 
-  for (const obs of due) {
-    const fixture = byId.get(obs.externalId);
-    if (!fixture) continue;
-    result.polled++;
-    const { changed } = await recordObservation({
-      matchId: obs.matchId,
+    // The lookup covers the whole day, so refresh matches that aren't due too.
+    for (const obs of observations) {
+      if (utcDate(obs.match.kickoff) !== date) continue;
+      let fixture = byId.get(obs.externalId) ?? null;
+      if (!fixture && due.has(obs)) {
+        // Moved to another day: ask for it directly.
+        result.requests++;
+        try {
+          fixture = await fetchApiFootballFixtureById(obs.externalId);
+        } catch (err) {
+          result.errors.push(`fixture ${obs.externalId}: ${errorMessage(err)}`);
+        }
+        if (!fixture) {
+          // Count it as a look, or this match would be due again on every run.
+          await prisma.matchObservation.update({
+            where: { id: obs.id },
+            data: { observedAt: now },
+          });
+        }
+      }
+      if (!fixture) continue;
+      result.polled++;
+      await saveReading(obs, fixture, now, result);
+    }
+  }
+}
+
+/** Store a mapped fixture's latest reading and recompute its Match if anything changed. */
+async function saveReading(
+  obs: MatchObservation,
+  fixture: ApiFootballFixture,
+  now: Date,
+  result: ApiFootballSyncResult
+): Promise<void> {
+  const hasStats = fixture.statistics !== undefined;
+  const { changed } = await recordObservation({
+    matchId: obs.matchId,
+    provider: PROVIDER,
+    externalId: obs.externalId,
+    reversed: obs.reversed,
+    reading: apiFootballReading(fixture),
+    keepStats: !hasStats,
+    statsCheckedAt: hasStats ? now : undefined,
+    existing: obs,
+    now,
+  });
+  if (!changed) return;
+  const applied = await applyMatchConsensus(obs.matchId, now);
+  if (applied.scoreChanged) result.scoreChangedMatchIds.push(obs.matchId);
+}
+
+/** Look up corners for finished matches that have a corners pick waiting on them. */
+async function checkCornersStats(now: Date, result: ApiFootballSyncResult): Promise<void> {
+  const observations = await prisma.matchObservation.findMany({
+    where: {
       provider: PROVIDER,
-      externalId: obs.externalId,
-      reversed: obs.reversed,
-      reading: apiFootballReading(fixture),
-      existing: obs,
-      now,
-    });
-    if (!changed) continue;
-    const applied = await applyMatchConsensus(obs.matchId, now);
-    if (applied.scoreChanged) result.scoreChangedMatchIds.push(obs.matchId);
+      status: "FINISHED",
+      extraTime: false, // corners cover the whole match, so these go to an admin
+      match: {
+        scoreLocked: false,
+        kickoff: { gte: new Date(now.getTime() - 2 * DAY_MS) },
+        legs: {
+          some: {
+            outcome: "pending",
+            round: { status: { in: ["locked", "settled"] } },
+            OR: [
+              { marketType: { startsWith: "corners_" } },
+              { marketType: { startsWith: "team_corners__" } },
+            ],
+          },
+        },
+      },
+    },
+    include: { match: { select: { finishedAt: true, statsStableSince: true } } },
+    orderBy: { match: { kickoff: "asc" } },
+  });
+
+  const due = observations.filter((obs) => shouldCheckStats(obs, obs.match, now));
+  for (const obs of due.slice(0, STATS_LOOKUPS_PER_RUN)) {
+    const left = apiFootballRequestsLeft();
+    if (left !== null && left <= API_FOOTBALL_SCORE_RESERVE) return;
+    result.requests++;
+    const fixture = await fetchApiFootballFixtureById(obs.externalId);
+    result.statsChecked++;
+    if (fixture) {
+      // An empty response still counts as a check, so it waits for the retry.
+      await saveReading(obs, { ...fixture, statistics: fixture.statistics ?? [] }, now, result);
+    } else {
+      await prisma.matchObservation.update({
+        where: { id: obs.id },
+        data: { statsCheckedAt: now },
+      });
+    }
   }
 }
 
 /**
  * API-Football results + stats sweep: map Matches that have locked legs onto
- * fixtures, then poll mapped fixtures while live and for 24h after FT.
- * Budget: roughly one date lookup per new matchday plus one request per 20
- * live / recently-finished matches per run (see DEPLOYMENT.md).
+ * fixtures, refresh scores a whole day at a time, then look up corners for the
+ * matches that need them. Sized for the free plan's 100 requests/day (see
+ * DEPLOYMENT.md).
  */
 export async function syncApiFootballResults(
   now: Date = new Date()
@@ -244,6 +403,7 @@ export async function syncApiFootballResults(
     unmapped: 0,
     ambiguous: 0,
     polled: 0,
+    statsChecked: 0,
     requests: 0,
     scoreChangedMatchIds: [],
     quotaRemaining: null,
@@ -257,18 +417,18 @@ export async function syncApiFootballResults(
     }
   }
 
-  if (leagueByCompetition.size > 0) {
+  const fixturesOn = dateLookup(result);
+  const steps: [string, () => Promise<void>][] = [
+    ["mapping", () => mapUnmappedMatches(leagueByCompetition, fixturesOn, now, result)],
+    ["polling", () => pollMappedMatches(fixturesOn, now, result)],
+    ["stats", () => checkCornersStats(now, result)],
+  ];
+  for (const [name, run] of steps) {
     try {
-      await mapUnmappedMatches(leagueByCompetition, now, result);
+      await run();
     } catch (err) {
-      result.errors.push(`mapping: ${err instanceof Error ? err.message : String(err)}`);
+      result.errors.push(`${name}: ${errorMessage(err)}`);
     }
-  }
-
-  try {
-    await pollMappedMatches(now, result);
-  } catch (err) {
-    result.errors.push(`polling: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   result.quotaRemaining = apiFootballQuota.remaining;

@@ -7,7 +7,7 @@
 
 export type ResultsProvider = "api_football" | "football_data";
 
-/** Provider order for picking live state, half-time and stats. */
+/** Provider order for picking half-time and stats (and to break live-state ties). */
 const PROVIDER_PRIORITY: ResultsProvider[] = ["api_football", "football_data"];
 
 export type ScorePair = { home: number; away: number };
@@ -81,6 +81,20 @@ function opinionKey(obs: ObservationInput): string | null {
   return `FT:${obs.homeGoals90}-${obs.awayGoals90}`;
 }
 
+/**
+ * Live state to show: a feed that has the match in play beats one that still
+ * says scheduled, then the newest reading. The feeds are polled at different
+ * rates, so a fixed priority would let a stale reading hide a fresh one.
+ */
+function latestLive(sorted: ObservationInput[]): ObservationInput | undefined {
+  const inPlay = sorted.filter((o) => o.status === "IN_PLAY" || o.status === "PAUSED");
+  const pool = inPlay.length > 0 ? inPlay : sorted;
+  return pool.reduce<ObservationInput | undefined>(
+    (best, o) => (!best || o.observedAt > best.observedAt ? o : best),
+    undefined
+  );
+}
+
 function halfTimeFrom(sorted: ObservationInput[]): ScorePair | null {
   const withHt = sorted.find((o) => o.homeGoalsHt !== null && o.awayGoalsHt !== null);
   return withHt ? { home: withHt.homeGoalsHt!, away: withHt.awayGoalsHt! } : null;
@@ -98,8 +112,7 @@ export function resolveMatchConsensus(observations: ObservationInput[]): Canonic
 
   const terminal = sorted.filter((o) => isTerminal(o.status));
   if (terminal.length === 0) {
-    // Live / scheduled: show the most useful live state (API-Football first).
-    const live = sorted[0];
+    const live = latestLive(sorted);
     return {
       kind: "pending",
       status: live?.status ?? "SCHEDULED",
