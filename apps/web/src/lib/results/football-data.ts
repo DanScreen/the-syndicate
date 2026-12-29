@@ -1,6 +1,7 @@
 import { getCached, setCached } from "@/lib/odds/cache";
 import type { ProviderReading } from "./observations";
 import type { MatchResult } from "./resolve-leg";
+import { teamsEquivalent } from "./team-names";
 
 const API_BASE = "https://api.football-data.org/v4";
 
@@ -43,6 +44,10 @@ export function teamNamesMatch(a: string, b: string): boolean {
   const nb = normalizeTeamName(b);
   if (na === nb) return true;
   if (na.includes(nb) || nb.includes(na)) return true;
+  // "Brighton & Hove Albion FC" vs "Brighton and Hove Albion", accents, known
+  // aliases. Must accept every exact match mapFixture() does, or a leg gets a
+  // second Match that never receives the result.
+  if (teamsEquivalent(a, b)) return true;
 
   for (const aliases of Object.values(TEAM_ALIASES)) {
     if (aliases.includes(na) && aliases.includes(nb)) return true;
